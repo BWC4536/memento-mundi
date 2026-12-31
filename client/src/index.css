@@ -35,6 +35,7 @@
   --color-cream: #eae7da;
   --color-ink: #0b2130;
   --color-orange: #fa9223;
+  --color-teal: #0A7186;
   --color-card: var(--card);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -110,5 +111,16 @@ html.reduce-motion, html.reduce-motion *, html.reduce-motion *::before, html.red
 
 @media (prefers-reduced-motion: reduce) {
   .sticker-scroll-layer { transition: none !important; }
+}
+
+/* Texto corrido (legales, descripciones, entradillas). En capa, para que las utilidades puedan ajustarlo. */
+@layer components {
+  .reading { max-width: 38rem; font-size: 1.1875rem; line-height: 1.5; font-weight: 500; font-variant-numeric: lining-nums; text-wrap: pretty; }
+  .reading > * + * { margin-top: 1em; }
+  .reading :where(ul) { list-style: disc; padding-left: 1.25em; }
+  .reading :where(ol) { list-style: decimal; padding-left: 1.25em; }
+  .reading :where(li + li) { margin-top: .4em; }
+  .reading :where(strong) { font-weight: 700; }
+  .reading :where(p a, li a) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 }
 
