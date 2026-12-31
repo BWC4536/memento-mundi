@@ -27,6 +27,8 @@ export type RequestOptions = {
   rawBody?: BodyInit;
   headers?: Record<string, string>;
   accessToken?: string | null;
+  /** Corta la petición si no termina a tiempo (una red que no responde no puede dejar el guardado colgado). */
+  timeoutMs?: number;
 };
 
 export function createSupabaseClient(config: SupabaseConfig, fetchImpl: FetchLike = (input, init) => fetch(input, init)) {
@@ -38,13 +40,18 @@ export function createSupabaseClient(config: SupabaseConfig, fetchImpl: FetchLik
       headers["Content-Type"] = headers["Content-Type"] ?? "application/json";
       body = JSON.stringify(options.body);
     }
+    const abort = options.timeoutMs ? new AbortController() : null;
+    const timer = abort ? setTimeout(() => abort.abort(), options.timeoutMs) : undefined;
     let response: Response;
+    let text: string;
     try {
-      response = await fetchImpl(`${config.url}${path}`, { method: options.method ?? "GET", headers, body });
+      response = await fetchImpl(`${config.url}${path}`, { method: options.method ?? "GET", headers, body, ...(abort ? { signal: abort.signal } : {}) });
+      text = await response.text();
     } catch {
       throw new SupabaseError("No hay conexión con el servidor. Revisa tu conexión a internet.", 0, "network");
+    } finally {
+      clearTimeout(timer);
     }
-    const text = await response.text();
     const data = text ? safeJson(text) : null;
     if (!response.ok) {
       const record = (data ?? {}) as Record<string, unknown>;

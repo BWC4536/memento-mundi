@@ -47,6 +47,8 @@ import {
   type ScrapbookComposition,
 } from "@/lib/composition";
 import { clampZoom, DEFAULT_CAMERA, type Camera } from "@/lib/camera";
+import type { SaveOutcome, SyncState } from "@/lib/composition-sync";
+import { describeSync } from "@/lib/sync-messages";
 import { createEditorState, editorReducer } from "@/lib/editor-history";
 import { IMAGE_INPUT_ACCEPT, ImageUploadError, prepareImageForCanvas, type PreparedImage } from "@/lib/image-upload";
 import { useImmersiveMode } from "@/lib/immersive";
@@ -54,19 +56,26 @@ import type { Scrapbook } from "@/lib/scrapbooks";
 import { useKeyboardInset, useMediaQuery } from "@/hooks/useMediaQuery";
 import EditorStage, { type StageApi } from "@/components/editor/EditorStage";
 import { PANEL_LABELS, PanelContent, type EditorApi, type PanelId, type PhotoRequest } from "@/components/editor/EditorPanels";
+import { CloseDialog, ConflictDialog, SaveStatusBar } from "@/components/editor/SaveDialogs";
 import Mascot from "@/components/ui/Mascot";
 
 export { CANVAS_IMAGE_ACCEPT } from "@/lib/image-upload";
 export type { CanvasElement, ScrapbookComposition } from "@/lib/composition";
 
-/** Respuesta del padre al guardar. `composition` es la versión guardada (p. ej. con las fotos ya subidas a Storage). */
-export type SaveFeedback = { persisted: boolean; message?: string; composition?: ScrapbookComposition };
 
 export type InfiniteCanvasEditorProps = {
   scrapbook: Scrapbook;
   initialComposition: ScrapbookComposition;
-  /** Devuelve la composición al padre. Puede informar si la copia local falló. */
-  onSave: (composition: ScrapbookComposition) => SaveFeedback | void | Promise<SaveFeedback | void>;
+  mode: "cloud" | "local";
+  /** Estado real del guardado: lo lleva `composition-sync`, aquí solo se enseña. */
+  sync: SyncState;
+  /** Cada cambio, para que se copie en el dispositivo aunque no se pulse Guardar. */
+  onChange: (composition: ScrapbookComposition) => void;
+  onSave: (composition: ScrapbookComposition) => Promise<SaveOutcome>;
+  onRetry: () => Promise<SaveOutcome>;
+  onDiscard: () => Promise<unknown>;
+  onResolveConflict: (keep: "dispositivo" | "nube") => Promise<ScrapbookComposition>;
+  onLogin: () => void;
   onClose: () => void;
 };
 
@@ -134,15 +143,13 @@ function EmptyCanvasState({ onPhoto, onNote, onElements }: { onPhoto: () => void
 
 /**
  * Editor visual de scrapbooks: pizarra libre con pan/zoom, selección, capas y
- * paneles. El estado de edición es local, pero la composición guardada SIEMPRE
- * se devuelve al padre con `onSave`; cerrar el editor no pierde nada guardado.
+ * paneles. El estado de edición es local, pero cada cambio se entrega al padre
+ * con `onChange` (copia en el dispositivo) y con `onSave` al pulsar Guardar:
+ * salir del editor por cualquier camino no pierde nada.
  */
-export default function InfiniteCanvasEditor({ scrapbook, initialComposition, onSave, onClose }: InfiniteCanvasEditorProps) {
+export default function InfiniteCanvasEditor({ scrapbook, initialComposition, mode, sync, onChange, onSave, onRetry, onDiscard, onResolveConflict, onLogin, onClose }: InfiniteCanvasEditorProps) {
   useImmersiveMode(true);
   const [state, dispatch] = useReducer(editorReducer, initialComposition, (composition) => createEditorState(composition));
-  const savedRef = useRef<ScrapbookComposition>(state.present);
-  const [savedVersion, setSavedVersion] = useState(0);
-  const [notice, setNotice] = useState<{ tone: "ok" | "warn"; text: string } | null>(null);
   // null hasta que el lienzo mide el visor y encuadra el contenido.
   const [camera, setCamera] = useState<Camera | null>(null);
   const isDesktop = useMediaQuery("(min-width: 1024px)");
@@ -155,8 +162,7 @@ export default function InfiniteCanvasEditor({ scrapbook, initialComposition, on
   const [snapEnabled, setSnapEnabled] = useState(true);
   const [textFocusToken, setTextFocusToken] = useState(0);
   const [confirmClose, setConfirmClose] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const savingRef = useRef(false);
+  const [choosing, setChoosing] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("Preparando fotos…");
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -166,16 +172,31 @@ export default function InfiniteCanvasEditor({ scrapbook, initialComposition, on
 
   const composition = state.present;
   const selected = findElement(composition, state.selectedId);
-  const dirty = composition !== savedRef.current;
-  const latest = useRef({ composition, selected, isDesktop });
-  latest.current = { composition, selected, isDesktop };
+  const saving = sync.phase === "guardando";
+  const pending = sync.phase !== "guardado" || sync.unsaved;
+  const notice = describeSync(sync, mode);
+  const latest = useRef({ composition, selected, isDesktop, pending, conflict: sync.conflict });
+  latest.current = { composition, selected, isDesktop, pending, conflict: sync.conflict };
+
+  // Abrir no es un cambio: solo se avisa de lo que pasa después.
+  const reported = useRef(composition);
+  useEffect(() => {
+    if (reported.current === composition) return;
+    reported.current = composition;
+    onChange(composition);
+  }, [composition]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Guardado confirmado (también si llegó en un reintento automático): si no se ha tocado
+  // nada desde entonces, adoptamos la versión guardada, con las fotos ya en Storage.
+  const confirmedRef = useRef(sync.confirmed);
+  useEffect(() => {
+    if (!sync.confirmed || sync.confirmed === confirmedRef.current) return;
+    confirmedRef.current = sync.confirmed;
+    const { source, stored } = sync.confirmed;
+    if (latest.current.composition === source) dispatch({ type: "apply", update: () => stored, record: false });
+  }, [sync.confirmed]);
 
   useEffect(() => setCropMode(false), [state.selectedId]);
-  useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(null), 2800);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
 
   const apply = useCallback<EditorApi["apply"]>((update, options) => dispatch({ type: "apply", update, record: options?.record, select: options?.select }), []);
   const select = useCallback((id: string | null) => dispatch({ type: "select", id }), []);
@@ -280,6 +301,7 @@ export default function InfiniteCanvasEditor({ scrapbook, initialComposition, on
       naturalWidth: image.width,
       naturalHeight: image.height,
       asset: {
+        assetId: createElementId("asset"),
         mimeType: image.mimeType,
         width: image.width,
         height: image.height,
@@ -319,38 +341,41 @@ export default function InfiniteCanvasEditor({ scrapbook, initialComposition, on
   }, [photoLongSide, placementCenter]);
 
   const save = useCallback(async () => {
-    if (savingRef.current) return false;
-    savingRef.current = true;
-    setSaving(true);
-    const prepared = prepareCompositionForSave(latest.current.composition);
+    if (!latest.current.pending) return true;
     // El editor muestra ya la versión normalizada mientras se guarda.
+    const prepared = prepareCompositionForSave(latest.current.composition);
     dispatch({ type: "apply", update: () => prepared, record: false });
-    try {
-      const feedback = await onSave(prepared);
-      const stored = feedback?.composition ?? prepared;
-      // Si no se ha tocado nada mientras guardábamos, adoptamos la versión guardada (fotos ya en Storage).
-      if (latest.current.composition === prepared) dispatch({ type: "apply", update: () => stored, record: false });
-      savedRef.current = latest.current.composition === prepared ? stored : prepared;
-      setSavedVersion((version) => version + 1);
-      setNotice(feedback && !feedback.persisted ? { tone: "warn", text: feedback.message ?? "Guardado solo en este dispositivo" } : { tone: "ok", text: "Cambios guardados" });
-      return feedback ? feedback.persisted : true;
-    } catch {
-      setNotice({ tone: "warn", text: "No se pudo guardar. Inténtalo de nuevo." });
-      return false;
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
-    }
+    const { persisted } = await onSave(prepared);
+    if (!persisted && latest.current.conflict) setChoosing(true);
+    return persisted;
   }, [onSave]);
 
+  // Un guardado que choca con otra versión abre la elección en cuanto se sabe.
+  const conflict = sync.conflict;
+  useEffect(() => setChoosing(conflict !== null), [conflict === null]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const keepVersion = async (keep: "dispositivo" | "nube") => {
+    setChoosing(false);
+    const chosen = await onResolveConflict(keep);
+    // Se aplica con historial: deshacer devuelve lo que había aquí.
+    if (keep === "nube") dispatch({ type: "apply", update: () => chosen, select: null });
+  };
+
+  const onStatusAction = (action: "reintentar" | "entrar" | "elegir") => {
+    if (action === "elegir") setChoosing(true);
+    else if (action === "entrar") onLogin();
+    else void onRetry();
+  };
+
   const requestClose = useCallback(() => {
-    if (latest.current.composition !== savedRef.current) setConfirmClose(true);
+    if (latest.current.pending) setConfirmClose(true);
     else onClose();
   }, [onClose]);
 
   // Atajos de teclado (desktop).
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (confirmClose || choosing) return;
       const target = event.target as HTMLElement | null;
       const typing = !!target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
       const mod = event.metaKey || event.ctrlKey;
@@ -399,7 +424,7 @@ export default function InfiniteCanvasEditor({ scrapbook, initialComposition, on
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [addNote, requestClose, save]);
+  }, [addNote, choosing, confirmClose, requestClose, save]);
 
   const api: EditorApi = useMemo(
     () => ({
@@ -455,7 +480,6 @@ export default function InfiniteCanvasEditor({ scrapbook, initialComposition, on
 
   const isToolActive = (tool: ToolId) => tool !== "nota" && activePanel === tool && (isDesktop ? desktopPanelOpen : sheetOpen);
   const zoom = camera?.zoom ?? 1;
-  const statusText = saving ? "Guardando…" : dirty ? "Cambios sin guardar" : savedVersion > 0 ? "Cambios guardados" : "Sin cambios";
   const zoomButton = "flex h-9 w-9 items-center justify-center rounded-lg text-cream hover:bg-orange hover:text-ink";
   const zoomControls = (
     <div className="flex items-center gap-0.5 rounded-xl border-2 border-cream/25 bg-ink/90 p-0.5 shadow-[3px_3px_0_rgba(11,33,48,.35)]" data-stage-ui>
@@ -529,9 +553,11 @@ export default function InfiniteCanvasEditor({ scrapbook, initialComposition, on
           <p className="ml-1 hidden min-w-0 truncate font-display text-base text-cream sm:block">{scrapbook.title}</p>
         </div>
         <div className="flex items-center justify-end gap-2">
-          <span role="status" aria-live="polite" className={`hidden text-[11px] font-black md:inline ${dirty ? "text-orange" : "text-cream/55"}`}>
-            {statusText}
-          </span>
+          {notice.detail ? null : (
+            <span role="status" aria-live="polite" className={`hidden text-[11px] font-black md:inline ${pending ? "text-orange" : "text-cream/65"}`}>
+              {notice.short}
+            </span>
+          )}
           <button
             type="button"
             onClick={() => void save()}
@@ -539,7 +565,7 @@ export default function InfiniteCanvasEditor({ scrapbook, initialComposition, on
             aria-busy={saving}
             className="relative flex h-11 items-center gap-2 rounded-xl border-2 border-cream bg-orange px-3 text-sm font-black text-ink shadow-[3px_3px_0_#EAE7DA] transition-transform active:translate-y-0.5 active:shadow-none sm:px-4"
           >
-            {dirty ? <span className="absolute -right-1.5 -top-1.5 h-3.5 w-3.5 rounded-full border-2 border-ink bg-cream" aria-hidden="true" /> : null}
+            {pending ? <span className="absolute -right-1.5 -top-1.5 h-3.5 w-3.5 rounded-full border-2 border-ink bg-cream" aria-hidden="true" /> : null}
             {saving ? <Loader2 size={17} className="animate-spin" /> : <Save size={17} />} <span>{saving ? "Guardando" : "Guardar"}</span>
           </button>
           <button
@@ -553,8 +579,10 @@ export default function InfiniteCanvasEditor({ scrapbook, initialComposition, on
           </button>
         </div>
       </header>
+      <SaveStatusBar notice={notice} onAction={onStatusAction} />
 
-      <div className="relative flex min-h-0 flex-1">
+      {/* isolate: los tiradores de la selección no pueden quedar por encima del panel inferior del móvil. */}
+      <div className="relative isolate flex min-h-0 flex-1">
         {isDesktop ? (
           <>
             <nav aria-label="Herramientas" className="flex w-[76px] shrink-0 flex-col gap-1.5 border-r-2 border-cream/15 bg-ink px-2 py-3">
@@ -678,49 +706,24 @@ export default function InfiniteCanvasEditor({ scrapbook, initialComposition, on
       />
 
       <AnimatePresence>
-        {notice ? (
-          <motion.div
-            key="notice"
-            role="status"
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.16 }}
-            className={`pointer-events-none fixed left-1/2 top-[calc(4.5rem+env(safe-area-inset-top))] z-[6] flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-ink px-4 py-2 text-sm font-black text-ink shadow-hard-sm ${notice.tone === "ok" ? "bg-orange" : "bg-[#f2c5a0]"}`}
-          >
-            <Check size={16} /> {notice.text}
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {confirmClose ? (
-          <motion.div key="confirm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[7] flex items-end justify-center bg-ink/70 p-4 backdrop-blur-sm sm:items-center">
-            <motion.div role="alertdialog" aria-modal="true" aria-labelledby="close-title" initial={{ y: 16 }} animate={{ y: 0 }} exit={{ y: 16 }} className="w-full max-w-sm rounded-[1.6rem] border-2 border-ink bg-cream p-5 text-ink shadow-hard">
-              <h2 id="close-title" className="!text-3xl">¿Cerrar sin guardar?</h2>
-              <p className="mt-2 text-sm font-semibold text-ink/65">Tienes cambios sin guardar en este scrapbook.</p>
-              <div className="mt-5 grid gap-2">
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={async () => {
-                    const ok = await save();
-                    setConfirmClose(false);
-                    if (ok) onClose();
-                  }}
-                  className="flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-orange text-sm font-black shadow-hard-sm"
-                >
-                  <Save size={16} /> Guardar y cerrar
-                </button>
-                <button type="button" onClick={onClose} className="min-h-12 rounded-xl border-2 border-ink bg-white text-sm font-black">
-                  Cerrar sin guardar
-                </button>
-                <button type="button" onClick={() => setConfirmClose(false)} className="min-h-11 text-sm font-black underline">
-                  Seguir editando
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
+        {choosing && conflict ? (
+          <ConflictDialog key="conflict" conflict={conflict} onKeep={(keep) => void keepVersion(keep)} onLater={() => setChoosing(false)} />
+        ) : confirmClose ? (
+          <CloseDialog
+            key="confirm"
+            state={sync}
+            onSaveAndClose={async () => {
+              // Con todo ya en cola basta con reintentar; si falla, el diálogo se queda y explica qué hay.
+              const ok = sync.unsaved || sync.phase === "sin-guardar" ? await save() : (await onRetry()).persisted;
+              if (ok) onClose();
+            }}
+            onLeavePending={onClose}
+            onDiscard={async () => {
+              await onDiscard();
+              onClose();
+            }}
+            onStay={() => setConfirmClose(false)}
+          />
         ) : null}
       </AnimatePresence>
     </div>

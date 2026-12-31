@@ -163,7 +163,10 @@ describe("repositorio de scrapbooks en Supabase", () => {
     composition = addElement(composition, legacy);
 
     const { calls, fetchImpl } = fakeFetch((call) => {
-      if (call.method === "GET" && call.url.startsWith("/rest/v1/scrapbook_pages")) return { body: [] };
+      if (call.url.startsWith("/rest/v1/scrapbook_pages")) {
+        if (call.method === "GET") return { body: [] };
+        return { body: [{ ...(call.body as object), updated_at: call.method === "PATCH" ? "2026-11-18T11:00:00.123456+00:00" : "1970-01-01T00:00:00+00:00" }] };
+      }
       if (call.url.startsWith("/storage/v1/object/sign/")) return { body: (call.body as { paths: string[] }).paths.map((path) => ({ path, signedURL: `/object/sign/scrapbook-media/${path}?token=t`, error: null })) };
       return { body: null };
     });
@@ -175,11 +178,18 @@ describe("repositorio de scrapbooks en Supabase", () => {
     expect(upload.body).toBeInstanceOf(Blob);
     const storagePath = upload.url.replace("/storage/v1/object/scrapbook-media/", "");
 
-    const asset = calls.find((call) => call.url === "/rest/v1/scrapbook_assets")!;
+    const asset = calls.find((call) => call.url === "/rest/v1/scrapbook_assets?on_conflict=id")!;
+    // Sin política de UPDATE en scrapbook_assets: reintentar ignora la fila que ya existe.
+    expect(asset.headers.Prefer).toContain("ignore-duplicates");
     expect(asset.body).toMatchObject({ scrapbook_id: "sb-1", uploaded_by: USER.id, storage_path: storagePath, mime_type: "image/webp", width: 1200, height: 800 });
 
-    const page = calls.find((call) => call.url === "/rest/v1/scrapbook_pages?on_conflict=id")!;
-    expect(page.headers.Prefer).toContain("merge-duplicates");
+    // La página nace «sin terminar» y se marca al final, después de los elementos.
+    const page = calls.find((call) => call.method === "POST" && call.url === "/rest/v1/scrapbook_pages")!;
+    expect(page.body).toMatchObject({ updated_at: "1970-01-01T00:00:00.000Z" });
+    const mark = calls.findIndex((call) => call.method === "PATCH" && call.url.startsWith("/rest/v1/scrapbook_pages"));
+    expect(mark).toBeGreaterThan(calls.findIndex((call) => call.url === "/rest/v1/scrapbook_elements?on_conflict=id"));
+    expect(calls[mark].url).toContain(`id=eq.${saved.pageId}&updated_at=eq.1970-01-01T00%3A00%3A00%2B00%3A00`);
+    expect(saved.updatedAt).toBe("2026-11-18T11:00:00.123456+00:00");
     const elements = calls.find((call) => call.url === "/rest/v1/scrapbook_elements?on_conflict=id")!.body as Array<Record<string, unknown>>;
     expect(elements).toHaveLength(3);
     expect(JSON.stringify(elements)).not.toContain("data:image");
@@ -187,11 +197,10 @@ describe("repositorio de scrapbooks en Supabase", () => {
     expect(elements.find((row) => row.content === "hola")).toBeTruthy();
     expect(elements.every((row) => isUuid(String(row.id)))).toBe(true);
 
-    const cleanup = calls.find((call) => call.method === "DELETE")!;
-    expect(cleanup.url).toContain(`page_id=eq.${saved.pageId}`);
-    expect(cleanup.url).toContain(`id=not.in.(${elements.map((row) => row.id).join(",")})`);
+    // El borrado de elementos quitados se prueba con estado en composition-sync.test.ts; aquí no hay ninguno que borrar.
+    expect(calls.some((call) => call.method === "DELETE")).toBe(false);
 
-    const cover = calls.find((call) => call.method === "PATCH")!;
+    const cover = calls.find((call) => call.method === "PATCH" && call.url.startsWith("/rest/v1/scrapbooks"))!;
     expect(cover.body).toMatchObject({ cover_image_url: toStorageRef(storagePath) });
 
     const savedPhoto = saved.elements.find((element) => element.type === "photo")!;

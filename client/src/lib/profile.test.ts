@@ -120,4 +120,17 @@ describe("exportación de datos", () => {
     clearLocalUserData(storage);
     expect(Array.from(data.keys())).toEqual(["memento-mundi:cookie-consent"]);
   });
+
+  it("al borrar la cuenta respeta los borradores de otra persona del mismo navegador", () => {
+    const keys = ["memento-mundi:scrapbook-draft:ana:x", "memento-mundi:scrapbook-cache:ana:x", "memento-mundi:scrapbook-draft:luis:x"];
+    const storage = {
+      get length() {
+        return keys.length;
+      },
+      key: (index: number) => keys[index] ?? null,
+      removeItem: (key: string) => void keys.splice(keys.indexOf(key), 1),
+    };
+    clearLocalUserData(storage, "ana");
+    expect(keys).toEqual(["memento-mundi:scrapbook-draft:luis:x"]);
+  });
 });
