@@ -1,10 +1,12 @@
 import { Fragment, useEffect } from "react";
-import { ArrowLeft, Cookie } from "lucide-react";
 import { Link } from "wouter";
-import PageHero from "@/components/home/PageHero";
-import { PAISAJES } from "@/lib/paisajes";
+import SiteFooter from "@/components/SiteFooter";
+import ActionButton from "@/components/ui/ActionButton";
+import PageTitle from "@/components/ui/PageTitle";
 import { openCookiePreferences } from "@/lib/cookie-consent";
 import { LEGAL_DOCS, LEGAL_LIST, LEGAL_UPDATED, type LegalBlock, type LegalSlug } from "@/lib/legal";
+
+const LINK = "flex min-h-11 w-fit items-center text-[1.0625rem] underline-offset-8 focus-visible:!outline-ink";
 
 /** Resalta los datos pendientes de rellenar ([...]) para que no pasen desapercibidos. */
 function Text({ value }: { value: string }) {
@@ -25,43 +27,38 @@ function Text({ value }: { value: string }) {
 }
 
 function Block({ block }: { block: LegalBlock }) {
-  if (typeof block === "string") return <p className="leading-relaxed text-ink/80"><Text value={block} /></p>;
+  if (typeof block === "string") return <p><Text value={block} /></p>;
   if ("list" in block) {
     return (
-      <ul className="space-y-2">
+      <ul>
         {block.list.map((item) => (
-          <li key={item} className="flex gap-3 leading-relaxed text-ink/80">
-            <span aria-hidden className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-orange ring-2 ring-ink" />
-            <span><Text value={item} /></span>
-          </li>
+          <li key={item}><Text value={item} /></li>
         ))}
       </ul>
     );
   }
   return (
     <>
-      {/* Tabla en escritorio, tarjetas en móvil */}
-      <div className="hidden overflow-hidden rounded-2xl border-2 border-ink sm:block">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-ink text-cream">
-            <tr>{block.table.head.map((cell) => <th key={cell} className="px-4 py-3 text-[10px] font-black uppercase tracking-[.14em]">{cell}</th>)}</tr>
-          </thead>
-          <tbody>
-            {block.table.rows.map((row) => (
-              <tr key={row[0]} className="border-t-2 border-ink/10 bg-white/50">
-                {row.map((cell, index) => <td key={index} className={`px-4 py-3 align-top ${index === 0 ? "break-all font-black" : "font-medium text-ink/75"}`}>{cell}</td>)}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="space-y-2 sm:hidden">
+      {/* Tabla desde tableta; en móvil, un bloque por fila separado por líneas. */}
+      <table className="hidden w-full border-y-2 border-ink text-left text-base sm:table">
+        <thead className="border-b-2 border-ink">
+          <tr>{block.table.head.map((cell) => <th key={cell} className="py-2 pr-4 font-bold">{cell}</th>)}</tr>
+        </thead>
+        <tbody>
+          {block.table.rows.map((row) => (
+            <tr key={row[0]} className="border-t border-ink/30">
+              {row.map((cell, index) => <td key={index} className={`py-3 pr-4 align-top ${index === 0 ? "break-all font-bold" : ""}`}>{cell}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="divide-y divide-ink/30 border-y-2 border-ink sm:hidden">
         {block.table.rows.map((row) => (
-          <dl key={row[0]} className="rounded-2xl border-2 border-ink bg-white/50 p-4 text-sm">
-            <dt className="break-all font-black">{row[0]}</dt>
+          <dl key={row[0]} className="py-3 text-[1.0625rem]">
+            <dt className="break-all font-bold">{row[0]}</dt>
             {row.slice(1).map((cell, index) => (
-              <dd key={index} className="mt-1 font-medium text-ink/70">
-                <span className="font-black text-ink/45">{block.table.head[index + 1]}: </span>
+              <dd key={index} className="mt-1">
+                <span className="font-bold">{block.table.head[index + 1]}: </span>
                 {cell}
               </dd>
             ))}
@@ -74,6 +71,8 @@ function Block({ block }: { block: LegalBlock }) {
 
 export default function LegalPage({ slug }: { slug: LegalSlug }) {
   const doc = LEGAL_DOCS[slug];
+  // «Política de / Privacidad», «Términos / y Condiciones».
+  const lines = doc.title.replace(/ de /, " de\n").replace(/ y /, "\ny ").split("\n");
 
   useEffect(() => {
     document.title = `${doc.title} · Memento Mundi`;
@@ -81,53 +80,54 @@ export default function LegalPage({ slug }: { slug: LegalSlug }) {
   }, [doc.title]);
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#EAE7DA] px-4 pb-36 pt-24 sm:px-8 sm:pt-28 lg:px-12">
-      <div className="mx-auto max-w-3xl">
-        <div className="flex justify-end">
-          <Link href="/perfil#legal" className="flex min-h-11 items-center gap-2 text-xs font-black uppercase tracking-[0.14em]">
-            <ArrowLeft size={16} /> Volver al perfil
-          </Link>
-        </div>
+    <main className="min-h-screen overflow-x-clip bg-[#EAE7DA] pt-24 sm:pt-28">
+      <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-8 lg:px-12">
+        <PageTitle lines={lines}>
+          <p>{doc.summary}</p>
+          <p>Se actualizó por última vez el {LEGAL_UPDATED}.</p>
+        </PageTitle>
 
-        <nav aria-label="Documentos legales" className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
-          {LEGAL_LIST.map((item) => (
-            <Link
-              key={item.slug}
-              href={item.path}
-              aria-current={item.slug === slug ? "page" : undefined}
-              className={`shrink-0 rounded-full border-2 border-ink px-4 py-2 text-xs font-black ${item.slug === slug ? "bg-ink text-cream" : "bg-white/50"}`}
-            >
-              {item.short}
+        <div className="mt-10 lg:grid lg:grid-cols-[11rem_minmax(0,46rem)] lg:gap-12">
+          <div className="lg:sticky lg:top-8 lg:self-start">
+            <nav aria-label="Documentos legales">
+              <ul className="flex flex-wrap gap-x-6 lg:flex-col">
+                {LEGAL_LIST.map((item) => (
+                  <li key={item.slug}>
+                    <Link href={item.path} aria-current={item.slug === slug ? "page" : undefined} className={`${LINK} ${item.slug === slug ? "font-bold underline decoration-[3px]" : "font-semibold text-ink/75 decoration-2 hover:underline"}`}>
+                      {item.short}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <Link href="/perfil#legal" className={`${LINK} font-semibold text-ink/75 decoration-2 hover:underline lg:mt-4`}>
+              Volver al perfil
             </Link>
-          ))}
-        </nav>
-
-        <PageHero compact className="mt-6" photo={PAISAJES.bratislavaIglesia} eyebrow={`Actualizada el ${LEGAL_UPDATED}`} title={doc.title} />
-
-        <article className="mt-6 rounded-[2rem] border-2 border-ink bg-white/60 p-5 shadow-hard sm:p-10">
-          <p className="text-lg font-semibold text-ink/65">{doc.summary}</p>
-
-          {slug === "cookies" ? (
-            <button type="button" onClick={openCookiePreferences} className="mt-6 flex min-h-12 items-center gap-2 rounded-xl border-2 border-ink bg-orange px-5 text-sm font-black shadow-hard-sm">
-              <Cookie size={17} /> Configurar cookies
-            </button>
-          ) : null}
-
-          <div className="mt-8 space-y-8 text-base sm:text-[17px]">
-            {doc.sections.map((section, index) => (
-              <section key={section.heading} aria-labelledby={`legal-${index}`}>
-                <h2 id={`legal-${index}`} className="flex items-baseline gap-3 !text-2xl sm:!text-3xl">
-                  <span className="font-mono text-base text-orange">{String(index + 1).padStart(2, "0")}</span>
-                  {section.heading}
-                </h2>
-                <div className="mt-3 space-y-3">
-                  {section.blocks.map((block, blockIndex) => <Block key={blockIndex} block={block} />)}
-                </div>
-              </section>
-            ))}
           </div>
-        </article>
+
+          <article className="mt-4 rounded-md border-2 border-ink bg-[#FFFDF6] px-5 py-8 shadow-hard sm:px-12 sm:py-12 lg:mt-0">
+            {slug === "cookies" ? (
+              <ActionButton onClick={openCookiePreferences} className="mb-10">
+                Configurar cookies
+              </ActionButton>
+            ) : null}
+
+            <div className="space-y-9">
+              {doc.sections.map((section, index) => (
+                <section key={section.heading} aria-labelledby={`legal-${index}`}>
+                  <h2 id={`legal-${index}`} className="![font-size:1.5rem] sm:![font-size:1.75rem]">
+                    {section.heading}
+                  </h2>
+                  <div className="reading mt-3">
+                    {section.blocks.map((block, blockIndex) => <Block key={blockIndex} block={block} />)}
+                  </div>
+                </section>
+              ))}
+            </div>
+          </article>
+        </div>
       </div>
+      <SiteFooter />
     </main>
   );
 }

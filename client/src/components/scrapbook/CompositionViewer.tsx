@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { MapPin, Minus, Plus, RotateCcw, X } from "lucide-react";
+import { Minus, Plus, RotateCcw, X } from "lucide-react";
 import { getContentBounds, type ScrapbookComposition } from "@/lib/composition";
 import { useImmersiveMode } from "@/lib/immersive";
 import { useElementSize } from "@/hooks/useElementSize";
@@ -55,7 +55,7 @@ function ViewerStage({ composition, title }: { composition: ScrapbookComposition
               bounds={bounds}
               label={`Composición completa de ${title}`}
               className="rounded-[1.1rem] border-2 border-cream/40 shadow-[10px_10px_0_rgba(250,146,35,.35)]"
-              emptyState={<p className="rounded-full border-2 border-ink bg-cream px-4 py-2 text-sm font-black text-ink">Este scrapbook aún está en blanco.</p>}
+              emptyState={<p className="rounded-full border-2 border-ink bg-cream px-4 py-2 text-base font-bold text-ink">Este scrapbook aún está en blanco.</p>}
             />
         </div>
       </div>
@@ -65,15 +65,15 @@ function ViewerStage({ composition, title }: { composition: ScrapbookComposition
           <button type="button" onClick={() => zoomBy(1 / 1.25)} aria-label="Alejar" className="flex h-11 w-11 items-center justify-center rounded-xl text-cream transition-colors hover:bg-orange hover:text-ink">
             <Minus size={18} />
           </button>
-          <span className="min-w-14 text-center text-xs font-black tabular-nums text-cream" aria-live="polite">{Math.round(view.zoom * 100)}%</span>
+          <span className="min-w-14 text-center text-base font-bold tabular-nums text-cream" aria-live="polite">{Math.round(view.zoom * 100)}%</span>
           <button type="button" onClick={() => zoomBy(1.25)} aria-label="Acercar" className="flex h-11 w-11 items-center justify-center rounded-xl text-cream transition-colors hover:bg-orange hover:text-ink">
             <Plus size={18} />
           </button>
-          <button type="button" onClick={reset} className="flex h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-black text-cream transition-colors hover:bg-orange hover:text-ink">
+          <button type="button" onClick={reset} className="flex h-11 items-center gap-1.5 rounded-xl px-3 text-base font-bold text-cream transition-colors hover:bg-orange hover:text-ink">
             <RotateCcw size={15} /> Restablecer
           </button>
         </div>
-        <p className="text-center text-[11px] font-bold text-cream/55">Arrastra para explorar · pellizca o usa la rueda para hacer zoom</p>
+        <p className="text-center text-[0.9375rem] font-semibold text-cream/80">Arrastra para moverte. Pellizca o usa la rueda para acercar.</p>
       </div>
     </>
   );
@@ -83,22 +83,39 @@ function ViewerStage({ composition, title }: { composition: ScrapbookComposition
 export default function CompositionViewer({ open, composition, title, location, onClose }: Props) {
   useImmersiveMode(open);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
+  // El foco entra al abrir, no sale con el tabulador y vuelve a donde estaba al cerrar.
   useEffect(() => {
     if (!open) return;
+    const previous = document.activeElement as HTMLElement | null;
     closeRef.current?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") onCloseRef.current();
+      if (event.key !== "Tab" || !panelRef.current) return;
+      const buttons = Array.from(panelRef.current.querySelectorAll<HTMLElement>("button:not(:disabled)"));
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+      if (document.activeElement === (event.shiftKey ? first : last) || !panelRef.current.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      previous?.focus?.({ preventScroll: true });
+    };
+  }, [open]);
 
   return (
     <AnimatePresence>
       {open ? (
         <motion.div
           key="viewer"
+          ref={panelRef}
           role="dialog"
           aria-modal="true"
           aria-label={`${title} a pantalla completa`}
@@ -112,9 +129,7 @@ export default function CompositionViewer({ open, composition, title, location, 
             <div className="min-w-0">
               <p className="truncate font-display text-xl text-cream sm:text-2xl">{title}</p>
               {location ? (
-                <p className="mt-1 flex items-center gap-1 text-[10px] font-black uppercase tracking-[.16em] text-orange">
-                  <MapPin size={12} /> {location}
-                </p>
+                <p className="truncate text-base font-semibold text-cream/80">{location}</p>
               ) : null}
             </div>
             <div className="flex shrink-0 items-center gap-2">

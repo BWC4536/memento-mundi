@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, LogIn, RotateCcw } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
 import ProfileForm, { type ProfileFormHandle } from "@/components/profile/ProfileForm";
-import ProfileIdentity from "@/components/profile/ProfileIdentity";
+import ProfileIdentity, { Passport } from "@/components/profile/ProfileIdentity";
 import RewardsSection from "@/components/profile/RewardsSection";
 import { AccountSection, AppSection, LegalSection, PrivacySection } from "@/components/profile/SettingsSections";
 import StickersSection from "@/components/profile/StickersSection";
+import SiteFooter from "@/components/SiteFooter";
+import ActionButton from "@/components/ui/ActionButton";
 import EmptyState from "@/components/ui/EmptyState";
 import Mascot from "@/components/ui/Mascot";
+import PageTitle from "@/components/ui/PageTitle";
 import { useSharedScrapbookLibrary } from "@/contexts/ScrapbookLibraryContext";
 import { useAppAuth } from "@/hooks/useAppAuth";
 import { useProfile } from "@/hooks/useProfile";
@@ -19,7 +22,7 @@ import { buildDataExport, clearLocalUserData, downloadJson } from "@/lib/data-ex
 type NavItem = { id: string; label: string };
 
 const SIGNED_IN_NAV: NavItem[] = [
-  { id: "perfil", label: "Perfil" },
+  { id: "perfil", label: "Datos" },
   { id: "recompensas", label: "Recompensas" },
   { id: "pegatinas", label: "Pegatinas" },
   { id: "privacidad", label: "Privacidad" },
@@ -64,8 +67,8 @@ function useActiveSection(ids: string[], ready: boolean) {
 
 function SectionNav({ items, active, onSelect }: { items: NavItem[]; active: string; onSelect: (id: string) => void }) {
   return (
-    <nav aria-label="Secciones del perfil" className="sticky top-[env(safe-area-inset-top)] z-30 -mx-4 border-b-2 border-ink/10 bg-[#EAE7DA]/92 px-4 py-2 backdrop-blur-md sm:-mx-8 sm:px-8 lg:top-8 lg:mx-0 lg:self-start lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-      <ul className="flex gap-2 overflow-x-auto [scrollbar-width:none] lg:flex-col lg:gap-1 lg:overflow-visible">
+    <nav aria-label="Secciones del perfil" className="sticky top-[env(safe-area-inset-top)] z-30 -mx-4 bg-[#EAE7DA] px-4 py-2 sm:-mx-8 sm:px-8 lg:top-8 lg:mx-0 lg:self-start lg:bg-transparent lg:p-0">
+      <ul className="flex gap-1 overflow-x-auto p-1 [scrollbar-width:none] lg:flex-col">
         {items.map((item) => (
           <li key={item.id} className="shrink-0">
             <a
@@ -75,7 +78,7 @@ function SectionNav({ items, active, onSelect }: { items: NavItem[]; active: str
                 event.preventDefault();
                 onSelect(item.id);
               }}
-              className={`flex min-h-10 items-center rounded-full border-2 px-4 text-xs font-black transition-colors lg:min-h-11 lg:rounded-xl lg:text-sm ${active === item.id ? "border-ink bg-ink text-cream" : "border-ink/15 bg-white/50 hover:border-ink lg:border-transparent lg:bg-transparent"}`}
+              className={`flex min-h-11 items-center px-2 text-[1.0625rem] underline-offset-8 focus-visible:!outline-ink ${active === item.id ? "font-bold underline decoration-[3px]" : "font-semibold text-ink/75 decoration-2 hover:underline"}`}
             >
               {item.label}
             </a>
@@ -155,39 +158,56 @@ export default function ProfilePage() {
   };
 
   const shell = (content: React.ReactNode) => (
-    <main className="min-h-screen overflow-x-clip bg-[#EAE7DA] px-4 pb-36 pt-24 sm:px-8 sm:pt-28 lg:px-12">
-      <div className="mx-auto max-w-6xl">{content}</div>
+    <main className="min-h-screen overflow-x-clip bg-[#EAE7DA] pt-24 sm:pt-28">
+      <div className="mx-auto max-w-7xl px-4 pb-8 sm:px-8 lg:px-12">{content}</div>
+      <SiteFooter />
     </main>
   );
 
   // Sin perfil y sin error todavía = cargando (evita un parpadeo de error al terminar la sesión de cargar).
   if (auth.loading || (signedIn && !bundle && (controller.loading || !controller.error))) {
     return shell(
-      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-sm font-black uppercase tracking-[.16em] text-ink/55" aria-busy="true">
-        <Loader2 className="animate-spin" size={24} /> Cargando tu perfil…
+      <div className="min-h-[60vh]" aria-busy="true">
+        <PageTitle lines={["Tu perfil"]}>
+          <p className="flex items-center gap-3" role="status">
+            <Loader2 className="animate-spin" size={22} aria-hidden /> Cargando tu perfil…
+          </p>
+        </PageTitle>
       </div>,
     );
   }
 
   const settingsColumn = (sections: React.ReactNode) => (
     // En móvil es un bloque (la barra sticky recorre todas las secciones); en escritorio, rejilla con índice lateral.
-    <div className="mt-6 lg:mt-8 lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-10">
+    <div className="mt-8 lg:mt-16 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-12">
       <SectionNav items={navItems} active={active} onSelect={(id) => (id === "perfil" ? editProfile() : scrollToSection(id))} />
-      <div className="mt-4 min-w-0 space-y-6 lg:mt-0">{sections}</div>
+      <div className="mt-6 min-w-0 lg:mt-0">{sections}</div>
     </div>
   );
 
   if (!signedIn) {
     return shell(
       <>
-        <section className="flex flex-col items-center rounded-[1.75rem] border-2 border-ink bg-white/70 p-6 text-center shadow-hard sm:rounded-[2rem] sm:p-10">
-          <Mascot name="03b-perfil-usuario" size="md" mobileSize="sm" priority />
-          <p className="mt-4 text-[10px] font-black uppercase tracking-[0.2em] text-orange">Tu pasaporte digital</p>
-          <h1 className="mt-2 !text-[clamp(2.3rem,7vw,4.5rem)]">Entra para ver tu perfil.</h1>
-          <p className="mt-4 max-w-md text-base font-medium leading-relaxed text-ink/65">Edita tus datos, consulta tus pegatinas y consigue recompensas por compartir tus viajes.</p>
-          <button type="button" onClick={auth.openLogin} className="mt-6 flex min-h-12 items-center gap-2 rounded-xl border-2 border-ink bg-orange px-6 text-sm font-black shadow-hard-sm transition-transform hover:-translate-y-0.5">
-            <LogIn size={17} /> Iniciar sesión
-          </button>
+        <section aria-label="Tu pasaporte">
+          <Passport
+            left={
+              <>
+                <div className="flex items-end gap-4 sm:gap-6">
+                  <span className="flex aspect-[4/5] w-28 shrink-0 -rotate-2 items-center justify-center rounded-lg border-2 border-dashed border-ink/50 p-2 sm:w-36">
+                    <Mascot name="03b-perfil-usuario" size="sm" priority />
+                  </span>
+                  <p className="pb-1 text-[1.0625rem] font-medium leading-snug text-ink/75">Aquí van tu foto, tu nombre y tu biografía.</p>
+                </div>
+                <PageTitle lines={["Tu", "pasaporte"]} className="mt-6" />
+              </>
+            }
+            right={
+              <div className="flex h-full flex-col items-start justify-center gap-5">
+                <p className="reading">Entra para rellenarlo: edita tus datos, consulta tus pegatinas y consigue recompensas por compartir tus viajes.</p>
+                <ActionButton onClick={auth.openLogin}>Iniciar sesión</ActionButton>
+              </div>
+            }
+          />
         </section>
         {settingsColumn(
           <>
@@ -202,12 +222,13 @@ export default function ProfilePage() {
   if (!bundle) {
     return shell(
       <>
+        <PageTitle lines={["Tu perfil"]} />
         <EmptyState
           mascot="24-offline-sin-wifi"
           mascotAlt="Sin conexión"
           title="No pudimos cargar tu perfil."
           description={controller.error ?? "Revisa tu conexión e inténtalo de nuevo."}
-          action={{ label: "Reintentar", onClick: () => void controller.reload(), icon: <RotateCcw size={16} /> }}
+          action={{ label: "Reintentar", onClick: () => void controller.reload() }}
           secondaryAction={{ label: "Cerrar sesión", onClick: () => void signOut() }}
         />
         {settingsColumn(<LegalSection />)}
@@ -219,16 +240,7 @@ export default function ProfilePage() {
 
   return shell(
     <>
-      <ProfileIdentity
-        profile={profile}
-        email={auth.user?.email ?? null}
-        onEdit={editProfile}
-        stats={[
-          { label: "Scrapbooks", value: library.scrapbooks.length },
-          { label: "Pegatinas", value: bundle.stickers.length },
-          { label: "Puntos", value: profile.ugcPoints },
-        ]}
-      />
+      <ProfileIdentity profile={profile} stickers={bundle.stickers} scrapbooks={library.scrapbooks.length} onEdit={editProfile} onScan={() => setLocation("/?scan=1")} />
       {settingsColumn(
         <>
           <ProfileForm ref={formRef} profile={profile} controller={controller} open={editOpen} onToggle={() => setEditOpen((value) => !value)} />

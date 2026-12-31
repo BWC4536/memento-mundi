@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Loader2, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { closeLoginDialog, openLoginDialog, useLoginDialogOpen } from "@/hooks/useAppAuth";
 import { authStore, consumeAuthLinkError, friendlyAuthError, useSupabaseSession } from "@/lib/supabase/auth";
+import ActionButton from "@/components/ui/ActionButton";
+import BrandDialog from "@/components/ui/BrandDialog";
 import Mascot from "@/components/ui/Mascot";
 
 const RESEND_SECONDS = 60;
@@ -97,96 +98,85 @@ export default function LoginDialog() {
     setError(null);
   };
 
+  const field = "mt-1 w-full rounded-xl border-2 border-ink bg-card px-4 py-3 outline-none focus:ring-4 focus:ring-orange/40";
+
+  // BrandDialog cierra con Escape, retiene el foco y lo devuelve al botón que abrió.
   return (
-    <AnimatePresence>
-      {open ? (
-        <motion.div key="login" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] flex items-end justify-center bg-ink/50 p-4 backdrop-blur-sm sm:items-center">
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="login-title"
-            initial={{ y: 20 }}
-            animate={{ y: 0 }}
-            exit={{ y: 12 }}
-            className="relative w-full max-w-md rounded-[2rem] border-2 border-ink bg-cream p-6 text-ink shadow-hard sm:p-7"
-          >
-            <button type="button" onClick={close} aria-label="Cerrar" className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full border-2 border-ink bg-white/70 transition-transform hover:rotate-90">
-              <X size={18} />
-            </button>
-            <Mascot key={step} name={step === "email" ? "18-candado-privacidad" : "19-email"} size="sm" />
-            <h2 id="login-title" className="mt-5 !text-4xl">
-              {step === "email" ? "Entra en tu atlas." : "Revisa tu correo."}
-            </h2>
-            <p className="mt-2 text-sm font-semibold leading-relaxed text-ink/65">
-              {step === "email" ? (
-                "Te enviaremos un código para entrar sin contraseña. Si es tu primera vez, crearemos tu cuenta."
-              ) : (
-                <>
-                  Hemos enviado un código a <strong className="text-ink">{email.trim()}</strong>. Escribe aquí los 6 dígitos. Si el correo solo trae un enlace, ábrelo en este mismo navegador.
-                </>
-              )}
-            </p>
+    <BrandDialog
+      open={open}
+      onClose={close}
+      zIndex={100}
+      title={step === "email" ? "Entra en tu atlas" : "Revisa tu correo"}
+      media={<Mascot key={step} name={step === "email" ? "18-candado-privacidad" : "19-email"} size="sm" />}
+      description={
+        <p className="text-[1.0625rem] leading-snug text-ink">
+          {step === "email" ? (
+            "Te mandamos un código para entrar sin contraseña. Si es tu primera vez, creamos tu cuenta."
+          ) : (
+            <>
+              Hemos enviado un código a <strong className="[overflow-wrap:anywhere]">{email.trim()}</strong>. Escribe aquí los 6 dígitos. Si el correo solo trae un enlace, ábrelo en este mismo navegador.
+            </>
+          )}
+        </p>
+      }
+    >
+      <form
+        className="mt-5 space-y-3"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          void (step === "email" ? sendCode() : verify());
+        }}
+      >
+        {step === "email" ? (
+          <label className="block text-base font-bold">
+            Email
+            <input
+              ref={inputRef}
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="tu@email.com"
+              className={`${field} text-lg font-semibold`}
+            />
+          </label>
+        ) : (
+          <label className="block text-base font-bold">
+            Código
+            <input
+              ref={inputRef}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={code}
+              maxLength={10}
+              onChange={(event) => setCode(event.target.value.replace(/[^\d ]/g, ""))}
+              placeholder="123456"
+              className={`${field} text-center font-mono text-2xl tracking-[0.4em]`}
+            />
+          </label>
+        )}
+        {error ? (
+          <p role="alert" className="rounded-xl border-2 border-[#b44728] bg-[#f2c5a0]/60 px-3 py-2 text-base font-bold text-[#7a2c16]">
+            {error}
+          </p>
+        ) : null}
+        <ActionButton type="submit" disabled={busy} icon={busy ? <Loader2 size={17} className="animate-spin" /> : undefined} className="w-full">
+          {step === "email" ? "Enviar código" : "Entrar"}
+        </ActionButton>
+      </form>
 
-            <form
-              className="mt-6 space-y-3"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void (step === "email" ? sendCode() : verify());
-              }}
-            >
-              {step === "email" ? (
-                <label className="block text-xs font-black uppercase tracking-wider">
-                  Email
-                  <input
-                    ref={inputRef}
-                    type="email"
-                    inputMode="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    placeholder="tu@email.com"
-                    className="mt-2 w-full rounded-xl border-2 border-ink bg-white/80 px-4 py-3 text-[17px] font-bold normal-case tracking-normal outline-none focus:ring-4 focus:ring-orange/40"
-                  />
-                </label>
-              ) : (
-                <label className="block text-xs font-black uppercase tracking-wider">
-                  Código
-                  <input
-                    ref={inputRef}
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    value={code}
-                    maxLength={10}
-                    onChange={(event) => setCode(event.target.value.replace(/[^\d ]/g, ""))}
-                    placeholder="123456"
-                    className="mt-2 w-full rounded-xl border-2 border-ink bg-white/80 px-4 py-3 text-center font-mono text-2xl font-black tracking-[0.4em] outline-none focus:ring-4 focus:ring-orange/40"
-                  />
-                </label>
-              )}
-              {error ? (
-                <p role="alert" className="rounded-xl border-2 border-[#b44728] bg-[#f2c5a0]/60 px-3 py-2 text-sm font-bold text-[#7a2c16]">
-                  {error}
-                </p>
-              ) : null}
-              <button type="submit" disabled={busy} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-ink bg-orange text-sm font-black shadow-hard-sm transition-transform active:translate-y-0.5 disabled:opacity-60">
-                {busy ? <Loader2 size={17} className="animate-spin" /> : null}
-                {step === "email" ? "Enviar código" : "Entrar"}
-              </button>
-            </form>
-
-            {step === "code" ? (
-              <div className="mt-4 flex items-center justify-between text-sm font-black">
-                <button type="button" onClick={() => { setStep("email"); setError(null); }} className="flex min-h-11 items-center gap-1 underline">
-                  <ArrowLeft size={15} /> Cambiar email
-                </button>
-                <button type="button" disabled={cooldown > 0 || busy} onClick={() => void sendCode()} className="min-h-11 underline disabled:no-underline disabled:opacity-50">
-                  {cooldown > 0 ? `Reenviar en ${cooldown}s` : "Reenviar código"}
-                </button>
-              </div>
-            ) : null}
-          </motion.div>
-        </motion.div>
+      {step === "code" ? (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4">
+          <ActionButton variant="quiet" onClick={() => { setStep("email"); setError(null); }}>
+            Cambiar email
+          </ActionButton>
+          <ActionButton variant="quiet" disabled={cooldown > 0 || busy} onClick={() => void sendCode()}>
+            {cooldown > 0 ? `Reenviar en ${cooldown} s` : "Reenviar código"}
+          </ActionButton>
+        </div>
       ) : null}
-    </AnimatePresence>
+    </BrandDialog>
   );
 }

@@ -124,20 +124,22 @@ export type EditorApi = {
 /* Primitivas de UI                                                           */
 /* ------------------------------------------------------------------------- */
 
-function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
+function Section({ title, children, action }: { title?: string; children: ReactNode; action?: ReactNode }) {
   return (
     <section className="border-b-2 border-cream/10 pb-5 pt-4 first:pt-0 last:border-b-0">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <p role="heading" aria-level={3} className="editor-label !mb-0">{title}</p>
-        {action}
-      </div>
+      {title ? (
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <p role="heading" aria-level={3} className="editor-label !mb-0">{title}</p>
+          {action}
+        </div>
+      ) : null}
       {children}
     </section>
   );
 }
 
 function Hint({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl border-2 border-dashed border-cream/20 px-3 py-2.5 text-[13px] font-semibold leading-snug text-cream/70">{children}</p>;
+  return <p className="rounded-xl border-2 border-dashed border-cream/20 px-3 py-2.5 text-[15px] font-semibold leading-snug text-cream/70">{children}</p>;
 }
 
 function ActionButton({ children, onClick, tone = "default", disabled, label, pressed }: { children: ReactNode; onClick: () => void; tone?: "default" | "primary" | "danger"; disabled?: boolean; label?: string; pressed?: boolean }) {
@@ -153,7 +155,7 @@ function ActionButton({ children, onClick, tone = "default", disabled, label, pr
       disabled={disabled}
       aria-label={label}
       aria-pressed={pressed}
-      className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 px-3 py-2 text-[13px] font-black transition-[transform,background-color,border-color] disabled:pointer-events-none disabled:opacity-40 ${tones[tone]} ${pressed ? "!border-orange !bg-orange !text-ink" : ""}`}
+      className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 px-3 py-2 text-[15px] font-black transition-[transform,background-color,border-color] disabled:pointer-events-none disabled:opacity-40 ${tones[tone]} ${pressed ? "!border-orange !bg-orange !text-ink" : ""}`}
     >
       {children}
     </button>
@@ -168,7 +170,7 @@ function ChipButton({ active, onClick, children, label, style }: { active?: bool
       aria-pressed={active}
       aria-label={label}
       style={style}
-      className={`min-h-10 rounded-xl border-2 px-3 py-1.5 text-[13px] font-black transition-colors ${active ? "border-orange bg-orange text-ink" : "border-cream/20 text-cream/85 hover:border-orange"}`}
+      className={`min-h-10 rounded-xl border-2 px-3 py-1.5 text-[15px] font-black transition-colors ${active ? "border-orange bg-orange text-ink" : "border-cream/20 text-cream/85 hover:border-orange"}`}
     >
       {children}
     </button>
@@ -220,7 +222,7 @@ function RangeField({
 }) {
   return (
     <div>
-      <div className="mb-1.5 flex items-center justify-between text-[12px] font-black text-cream/80">
+      <div className="mb-1.5 flex items-center justify-between text-[14px] font-black text-cream/80">
         <span>{label}</span>
         <span className="tabular-nums text-orange">{format(value)}</span>
       </div>
@@ -311,7 +313,7 @@ export function DesignPanel({ api }: { api: EditorApi }) {
                 className={`rounded-xl border-2 p-1 text-left transition-colors ${active ? "border-orange bg-orange/15" : "border-cream/20 hover:border-orange"}`}
               >
                 <PresetPreview background={preset.background} texture={preset.texture} />
-                <span className="mt-1 block truncate px-0.5 text-[11px] font-black text-cream">{preset.label}</span>
+                <span className="mt-1 block truncate px-0.5 text-[14px] font-black text-cream">{preset.label}</span>
               </button>
             );
           })}
@@ -349,7 +351,7 @@ export function DesignPanel({ api }: { api: EditorApi }) {
       ) : null}
 
       <Section title="Moverte por el cuaderno">
-        <ul className="space-y-1 text-[12px] font-semibold text-cream/60">
+        <ul className="space-y-1 text-[14px] font-semibold text-cream/75">
           <li>Arrastra el papel o usa dos dedos para moverte.</li>
           <li>Pellizca, o Ctrl + rueda, para acercar y alejar.</li>
           <li>Doble toque en el papel: nota nueva.</li>
@@ -377,7 +379,7 @@ export function ElementsPanel({ api }: { api: EditorApi }) {
   return (
     <div>
       <Section title="Marcos">
-        <p className="mb-3 text-[12px] font-semibold text-cream/60">
+        <p className="mb-3 text-[14px] font-semibold text-cream/75">
           {target ? "Pulsa un marco para aplicarlo a la foto seleccionada. La foto se conserva." : "Añadir marco: pulsa uno y luego toca dentro para poner una foto."}
         </p>
         <div className="grid grid-cols-3 gap-2">
@@ -401,7 +403,7 @@ export function ElementsPanel({ api }: { api: EditorApi }) {
                 type="button"
                 onClick={() => addFrame(sample.frameId, sample.aspect)}
                 aria-label={target ? `Aplicar ${sample.label}` : `Añadir ${sample.label}`}
-                className={`flex flex-col items-center gap-1.5 rounded-xl border-2 bg-cream/95 px-1 pb-1.5 pt-3 text-[11px] font-black text-ink transition-transform hover:-translate-y-0.5 ${target?.frameId === sample.frameId ? "border-orange ring-2 ring-orange" : "border-cream/30"}`}
+                className={`flex flex-col items-center gap-1.5 rounded-xl border-2 bg-cream/95 px-1 pb-1.5 pt-3 text-[14px] font-black text-ink transition-transform hover:-translate-y-0.5 ${target?.frameId === sample.frameId ? "border-orange ring-2 ring-orange" : "border-cream/30"}`}
               >
                 <span className="flex h-16 items-center justify-center">
                   <Mini element={preview} box={56} />
@@ -462,7 +464,7 @@ export function PhotosPanel({ api }: { api: EditorApi }) {
 
   return (
     <div>
-      <Section title="Añadir foto">
+      <Section>
         {api.uploading ? <Mascot name="32-subir-foto-nube" size="sm" className="mx-auto mb-3" decorative={false} alt="Subiendo fotos" /> : null}
         <div className="grid gap-2">
           {selected?.type === "frame" ? (
@@ -474,9 +476,9 @@ export function PhotosPanel({ api }: { api: EditorApi }) {
             {api.uploading ? <Loader2 size={18} className="animate-spin" /> : <ImagePlus size={18} />} {api.uploading ? api.uploadStatus : "Añadir foto"}
           </ActionButton>
         </div>
-        <p className="mt-2 text-[11px] font-semibold text-cream/50">Puedes elegir varias. JPG, JPEG, PNG, WEBP, HEIC y HEIF. Las fotos HEIC del iPhone se convierten automáticamente.</p>
+        <p className="mt-2 text-[14px] font-semibold text-cream/70">Puedes elegir varias. JPG, JPEG, PNG, WEBP, HEIC y HEIF. Las fotos HEIC del iPhone se convierten automáticamente.</p>
         {api.uploadError ? (
-          <p role="alert" className="mt-2 rounded-xl border-2 border-[#f2c5a0]/60 bg-[#b44728]/25 px-3 py-2 text-[12px] font-bold text-[#fbe3cf]">
+          <p role="alert" className="mt-2 rounded-xl border-2 border-[#f2c5a0]/60 bg-[#b44728]/25 px-3 py-2 text-[14px] font-bold text-[#fbe3cf]">
             {api.uploadError}
           </p>
         ) : null}
@@ -729,7 +731,7 @@ export function FiltersPanel({ api }: { api: EditorApi }) {
     );
   }
   return (
-    <Section title="Filtros de la foto">
+    <Section>
       <div className="grid grid-cols-3 gap-2">
         {PHOTO_FILTERS.map((filter) => {
           const active = (photo.filter ?? "original") === filter.id;
@@ -746,7 +748,7 @@ export function FiltersPanel({ api }: { api: EditorApi }) {
                 <img src={photo.src} alt="" className="h-full w-full object-cover" style={{ filter: filter.css === "none" ? undefined : filter.css }} />
                 {filter.overlay ? <span className="absolute inset-0" style={{ background: filter.overlay, mixBlendMode: filter.blend as CSSProperties["mixBlendMode"] }} /> : null}
               </span>
-              <span className={`block px-1.5 py-1.5 text-[11px] font-black ${active ? "bg-orange text-ink" : "text-cream"}`}>{filter.label}</span>
+              <span className={`block px-1.5 py-1.5 text-[14px] font-black ${active ? "bg-orange text-ink" : "text-cream"}`}>{filter.label}</span>
             </button>
           );
         })}
@@ -793,7 +795,7 @@ export function LayersPanel({ api }: { api: EditorApi }) {
           </div>
         </Section>
       ) : null}
-      <Section title={`Capas · ${ordered.length}`}>
+      <Section title="De delante hacia atrás">
         {ordered.length === 0 ? <Hint>El cuaderno está vacío. Añade fotos, notas o decoración.</Hint> : null}
         <ol className="space-y-1.5" aria-label="Orden de las capas, de delante hacia atrás">
           {ordered.map((element, index) => {
@@ -801,8 +803,8 @@ export function LayersPanel({ api }: { api: EditorApi }) {
             const isSelected = selected?.id === element.id;
             return (
               <li key={element.id} className={`flex items-center gap-1 rounded-xl border-2 ${isSelected ? "border-orange bg-orange/15" : "border-cream/15"} ${element.visible === false ? "opacity-50" : ""}`}>
-                <button type="button" onClick={() => api.select(element.id)} aria-current={isSelected} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-2.5 text-left text-[13px] font-black text-cream">
-                  <span className="w-5 shrink-0 text-center text-[10px] tabular-nums text-cream/45">{ordered.length - index}</span>
+                <button type="button" onClick={() => api.select(element.id)} aria-current={isSelected} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-2.5 text-left text-[15px] font-black text-cream">
+                  <span className="w-5 shrink-0 text-center text-[14px] tabular-nums text-cream/65">{ordered.length - index}</span>
                   <Icon size={15} className="shrink-0 text-orange" />
                   <span className="truncate">{elementLabel(element)}</span>
                 </button>
@@ -841,7 +843,7 @@ export function AdjustPanel({ api }: { api: EditorApi }) {
     return (
       <div className="space-y-3">
         <Hint>Toca algo del cuaderno para moverlo, girarlo o cambiar su tamaño.</Hint>
-        <p className="text-[12px] font-semibold text-cream/50">{api.composition.elements.length} elementos</p>
+        <p className="text-[14px] font-semibold text-cream/70">{api.composition.elements.length} elementos</p>
       </div>
     );
   }
@@ -854,8 +856,7 @@ export function AdjustPanel({ api }: { api: EditorApi }) {
   return (
     <div>
       <div className="mb-4 flex items-center gap-2 rounded-xl border-2 border-orange/50 bg-orange/10 px-3 py-2">
-        <span className="text-[10px] font-black uppercase tracking-[.16em] text-orange">Seleccionado</span>
-        <span className="truncate text-[13px] font-black text-cream">{elementLabel(element)}</span>
+        <span className="truncate text-[15px] font-black text-cream">{elementLabel(element)}</span>
       </div>
 
       {element.type === "text" ? (
@@ -883,7 +884,7 @@ export function AdjustPanel({ api }: { api: EditorApi }) {
         </div>
       ) : null}
 
-      <Section title="Cambiar tamaño" action={<button type="button" onClick={() => set({ scale: 1 })} className="text-[11px] font-black text-orange underline">Restablecer</button>}>
+      <Section title="Cambiar tamaño" action={<button type="button" onClick={() => set({ scale: 1 })} className="text-[14px] font-black text-orange underline">Restablecer</button>}>
         <RangeField
           label="Escala"
           value={Math.round(element.scale * 100)}
@@ -896,7 +897,7 @@ export function AdjustPanel({ api }: { api: EditorApi }) {
         />
       </Section>
 
-      <Section title="Rotar" action={<button type="button" onClick={() => set({ rotation: 0 })} className="text-[11px] font-black text-orange underline">Restablecer</button>}>
+      <Section title="Rotar" action={<button type="button" onClick={() => set({ rotation: 0 })} className="text-[14px] font-black text-orange underline">Restablecer</button>}>
         <RangeField
           label="Rotación"
           value={Math.round(element.rotation)}
@@ -940,7 +941,7 @@ export function AdjustPanel({ api }: { api: EditorApi }) {
         </Section>
       ) : null}
 
-      <Section title="Opacidad">
+      <Section>
         <RangeField label="Opacidad" value={Math.round((element.opacity ?? 1) * 100)} min={10} max={100} format={(value) => `${value}%`} onStart={api.checkpoint} onChange={(value) => set({ opacity: value / 100 }, false)} />
       </Section>
 
