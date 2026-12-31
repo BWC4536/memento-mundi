@@ -10,7 +10,7 @@
  */
 import { createEmptyComposition, ensureUuidIds, type ScrapbookComposition } from "./composition";
 import { compositionFingerprint, ensureAssetIds } from "./composition-fingerprint";
-import { UNKNOWN_BASE, type DraftRecord, type DraftStore } from "./draft-store";
+import { continues, UNKNOWN_BASE, type DraftRecord, type DraftStore } from "./draft-store";
 import { SupabaseError } from "./supabase/client";
 import { ConflictError, type SaveOptions } from "./supabase/scrapbook-repository";
 
@@ -194,7 +194,7 @@ export function createCompositionSync({
 
   /* --------------------------- copia en el dispositivo --------------------------- */
 
-  const recordOf = (s: Session): DraftRecord => ({ owner, scrapbookId: s.id, seq: s.seq, rev: `${tabId}:${s.seq}`, base: s.base, queued: s.queued, draft: s.draft, attempts: s.attempts });
+  const recordOf = (s: Session): DraftRecord => ({ owner, scrapbookId: s.id, seq: s.seq, rev: `${tabId}:${s.seq}`, ...(s.readRev ? { parent: s.readRev } : {}), base: s.base, queued: s.queued, draft: s.draft, attempts: s.attempts });
 
   /** Escribe (o borra, si ya no hay nada pendiente) la copia. Las escrituras de un álbum van en fila. */
   function writeCopy(s: Session): Promise<void> {
@@ -204,9 +204,9 @@ export function createCompositionSync({
       if (s.removed) return;
       const seq = s.seq;
       if (!pendingOf(s)) {
-        const { readRev } = s;
+        const mine = recordOf(s);
         // Si otra pestaña ha dejado aquí algo suyo, no es nuestro para borrarlo.
-        await drafts.remove(owner, s.id, (rev) => rev.startsWith(`${tabId}:`) || rev === readRev);
+        await drafts.remove(owner, s.id, (rev) => continues(mine, rev));
         if (!pendingOf(s)) s.copiedSeq = 0;
         s.copyFailed = false;
       } else {
@@ -247,7 +247,9 @@ export function createCompositionSync({
       if (found) {
         const { record } = found;
         const prepare = (composition: ScrapbookComposition | null) => composition && ensureAssetIds(composition);
-        Object.assign(s, { base: record.base, queued: prepare(record.queued), draft: prepare(record.draft), attempts: record.attempts, seq: record.seq, copiedSeq: record.seq, readRev: record.rev, recovered: true, missingPhotos: found.missingPhotos });
+        // Si falta una foto, no se sube nada solo: el usuario tiene que ver el hueco y decidir.
+        const incomplete = found.missingPhotos > 0;
+        Object.assign(s, { base: record.base, queued: incomplete ? null : prepare(record.queued), draft: prepare(record.draft ?? (incomplete ? record.queued : null)), attempts: record.attempts, seq: record.seq, copiedSeq: record.seq, readRev: record.rev, recovered: true, missingPhotos: found.missingPhotos });
         emit(s);
         return;
       }
@@ -486,6 +488,8 @@ export function createCompositionSync({
     if (s.block?.kind !== "conflicto" || !remote) return opened(s).composition;
     if (keep === "nube") clearPending(s);
     s.block = null;
+    // Lo último que se subió desde aquí ya no es lo que hay en la nube: deshacer hasta ello vuelve a ser un cambio.
+    s.confirmed = null;
     s.remote = null;
     // Conservar lo de aquí: pasa a editarse sobre la versión que el usuario acaba de ver.
     setSaved(s, remote);

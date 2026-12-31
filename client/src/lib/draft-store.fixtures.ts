@@ -11,8 +11,10 @@ export function memoryBackend() {
     photos,
     broken: false,
     photoWrites: 0,
-    async write(key, record, sources) {
+    async write(key, record, sources, accepts) {
       if (backend.broken) throw new Error("sin IndexedDB");
+      const previous = records.get(key);
+      if (previous && !accepts(previous.rev)) return false;
       records.set(key, structuredClone(record));
       const present = photos.get(key) ?? {};
       for (const [id, src] of Object.entries(sources)) {
@@ -21,6 +23,7 @@ export function memoryBackend() {
         backend.photoWrites += 1;
       }
       photos.set(key, present);
+      return true;
     },
     async read(key) {
       if (backend.broken) throw new Error("sin IndexedDB");

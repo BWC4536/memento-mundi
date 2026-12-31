@@ -85,8 +85,8 @@ export default function Home() {
   const deleteScrapbook = async (id: string) => {
     try {
       await library.deleteScrapbook(id);
-    } catch {
-      toast.error("No se pudo borrar el scrapbook. Inténtalo de nuevo.");
+    } catch (err) {
+      toast.error(err instanceof Error && err.message ? err.message : "No se pudo borrar el scrapbook. Inténtalo de nuevo.");
     }
   };
 

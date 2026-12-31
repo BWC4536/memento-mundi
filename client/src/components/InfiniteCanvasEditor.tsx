@@ -575,7 +575,8 @@ export default function InfiniteCanvasEditor({ scrapbook, initialComposition, mo
       </header>
       <SaveStatusBar notice={notice} onAction={onStatusAction} />
 
-      <div className="relative flex min-h-0 flex-1">
+      {/* isolate: los tiradores de la selección no pueden quedar por encima del panel inferior del móvil. */}
+      <div className="relative isolate flex min-h-0 flex-1">
         {isDesktop ? (
           <>
             <nav aria-label="Herramientas" className="flex w-[76px] shrink-0 flex-col gap-1.5 border-r-2 border-cream/15 bg-ink px-2 py-3">

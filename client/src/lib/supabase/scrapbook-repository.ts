@@ -220,7 +220,13 @@ export function createScrapbookRepository({ client, getAccessToken, getUserId, t
   }
 
   async function deleteScrapbook(id: string) {
-    await client.request(`/rest/v1/scrapbooks?id=eq.${encodeURIComponent(id)}`, { method: "DELETE", accessToken: await token() });
+    const rows = await client.request<Array<{ id: string }>>(`/rest/v1/scrapbooks?id=eq.${encodeURIComponent(id)}&select=id`, {
+      method: "DELETE",
+      accessToken: await token(),
+      headers: { Prefer: "return=representation" },
+    });
+    // RLS no da error si no eres el propietario: sin filas no se ha borrado nada, y los borradores no se pueden tirar.
+    if (!rows?.length) throw new SupabaseError("No se ha borrado: solo puede hacerlo el propietario.", 403, "not_owner");
   }
 
   /** Página y elementos tal como están en la nube, con las fotos como referencia de Storage. */

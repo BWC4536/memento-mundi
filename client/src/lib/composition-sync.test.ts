@@ -516,3 +516,59 @@ describe("huella", () => {
     expect(compositionFingerprint(updateText(base, base.elements[0].id, "hola!"))).not.toBe(compositionFingerprint(base));
   });
 });
+
+describe("dos pestañas y copias incompletas", () => {
+  it("dos pestañas escriben sin guardar y se cierran: vuelven las dos ediciones, una por visita", async () => {
+    const { here } = await started();
+    const [a, b] = [here.visit(), here.visit()];
+    const fromA = (await a.open(ALBUM)).composition;
+    const fromB = (await b.open(ALBUM)).composition;
+    a.stage(ALBUM, note(fromA, "en la pestaña a"));
+    b.stage(ALBUM, note(fromB, "en la pestaña b"));
+    await settle();
+    const seen: string[] = [];
+    for (let visit = 0; visit < 2; visit += 1) {
+      const next = here.visit();
+      const { composition, recovered } = await next.open(ALBUM);
+      expect(recovered).toBe(true);
+      seen.push(...contents(composition));
+      await next.discard(ALBUM);
+    }
+    expect(seen).toEqual(expect.arrayContaining(["en la pestaña a", "en la pestaña b"]));
+    expect((await here.visit().open(ALBUM)).recovered).toBe(false);
+  });
+
+  it("si a lo pendiente le falta una foto no se sube solo", async () => {
+    const { cloud, here, first } = await started();
+    cloud.fail("red");
+    const photo = createPhotoElement(first, { src: PHOTO, naturalWidth: 10, naturalHeight: 10, asset: { inline: true, width: 10, height: 10 } });
+    await here.sync.save(ALBUM, addElement(first, photo));
+    here.backend.photos.clear();
+    cloud.heal();
+    const next = here.visit();
+    next.start();
+    await settle();
+    await next.open(ALBUM);
+    await settle();
+    expect(next.getState(ALBUM)).toMatchObject({ phase: "sin-guardar", missingPhotos: 1 });
+    expect(cloud.db.elements).toHaveLength(1);
+    next.stop();
+  });
+
+  it("tras quedarse con la nube, volver a lo subido antes desde aquí cuenta como cambio", async () => {
+    const { cloud, here, first } = await started();
+    const mine = prepareCompositionForSave(note(first, "mía"));
+    await here.sync.save(ALBUM, mine);
+    const other = device(cloud);
+    await other.sync.save(ALBUM, prepareCompositionForSave(note((await other.sync.open(ALBUM)).composition, "de otro")));
+    await here.sync.save(ALBUM, note(mine, "choca"));
+    await here.sync.resolveConflict(ALBUM, "nube");
+    here.sync.stage(ALBUM, mine);
+    expect(here.sync.getState(ALBUM).phase).toBe("sin-guardar");
+  });
+
+  it("un invitado no puede borrar el álbum, y se le dice en vez de darlo por borrado", async () => {
+    const { here } = await started();
+    await expect(here.repository.deleteScrapbook(ALBUM)).rejects.toMatchObject({ status: 403 });
+  });
+});

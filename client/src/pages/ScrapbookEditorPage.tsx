@@ -145,7 +145,8 @@ export default function ScrapbookEditorPage({ id }: { id: string }) {
     <InfiniteCanvasEditor
       key={scrapbook.id}
       scrapbook={scrapbook}
-      initialComposition={opened.composition}
+      // Si el editor se vuelve a montar (recarga de la lista, sesión renovada), sigue por lo último escrito.
+      initialComposition={sync.current(id) ?? opened.composition}
       mode={library.mode}
       sync={syncState}
       onChange={(next) => sync.stage(id, next)}

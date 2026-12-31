@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addElement, createEmptyComposition, createPhotoElement, createTextElement, type ScrapbookComposition } from "./composition";
-import { CACHE_KEY_PREFIX, createDraftStore, draftStorageKey, type DraftRecord } from "./draft-store";
+import { CACHE_KEY_PREFIX, continues, createDraftStore, draftStorageKey, type DraftRecord } from "./draft-store";
 import { listableStorage, memoryBackend } from "./draft-store.fixtures";
 
 const PHOTO = `data:image/webp;base64,${"A".repeat(4000)}`;
@@ -90,6 +90,40 @@ describe("borradores en el dispositivo", () => {
     expect(text(await store.get("luis", "sb"))).toBe("de luis");
     await store.removeAlbum("sb");
     expect(await store.list("luis")).toEqual([]);
+  });
+
+  it.each([["con IndexedDB", false], ["solo con localStorage", true]])("dos pestañas con el mismo álbum no se pisan (%s)", async (_name, broken) => {
+    const backend = memoryBackend();
+    backend.broken = broken;
+    const storage = listableStorage();
+    const [a, b] = [createDraftStore({ backend, storage }), createDraftStore({ backend, storage })];
+    await a.put({ ...record(5, withPhoto("de a")), rev: "a:5" });
+    await b.put({ ...record(3, withPhoto("de b")), rev: "b:3" });
+    b.putSync({ ...record(4, withPhoto("de b, más")), rev: "b:4" });
+    expect(await a.list("ana")).toEqual(["sb"]);
+    const next = createDraftStore({ backend, storage });
+    const first = await next.get("ana", "sb");
+    expect(text(first)).toBe("de a");
+    await next.remove("ana", "sb", (rev) => continues({ rev: "c:6", parent: first!.record.rev }, rev));
+    const second = await next.get("ana", "sb");
+    expect(text(second)).toBe("de b, más");
+    expect(photo(second)?.src).toBe(PHOTO);
+    // La copia síncrona era de la misma edición que la anterior: al quitarla no reaparece la vieja.
+    await next.remove("ana", "sb", (rev) => continues({ rev: "c:7", parent: second!.record.rev }, rev));
+    expect(await next.get("ana", "sb")).toBeNull();
+    expect(storage.data.size).toBe(0);
+  });
+
+  it("quien continúa un borrador recuperado escribe en el mismo sitio y no deja la versión vieja", async () => {
+    const backend = memoryBackend();
+    const storage = listableStorage();
+    await createDraftStore({ backend, storage }).put({ ...record(1, withPhoto("uno")), rev: "a:1" });
+    const next = createDraftStore({ backend, storage });
+    await next.get("ana", "sb");
+    await next.put({ ...record(2, withPhoto("dos")), rev: "b:2", parent: "a:1" });
+    expect(backend.records.size).toBe(1);
+    expect(backend.photoWrites).toBe(1);
+    expect(text(await next.get("ana", "sb"))).toBe("dos");
   });
 
   it("no borra la copia que ha dejado otra pestaña", async () => {
