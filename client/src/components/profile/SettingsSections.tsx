@@ -11,8 +11,8 @@ import { LEGAL_LIST } from "@/lib/legal";
 import type { UserSettings } from "@/lib/profile";
 import { ActionRow, Section } from "./ProfileUi";
 
-/** BrandSwitch es común: aquí se sube la letra de la descripción y se amplía la zona de toque del interruptor. */
-const SWITCHES = "max-w-2xl divide-y divide-ink/30 [&_p+p]:!text-base [&_p+p]:!text-ink/75 [&_[role=switch]]:before:absolute [&_[role=switch]]:before:-inset-2 [&_[role=switch]]:before:content-['']";
+/** BrandSwitch es común: aquí se amplía la zona de toque del interruptor. */
+const SWITCHES = "max-w-2xl divide-y divide-ink/30 [&_[role=switch]]:before:absolute [&_[role=switch]]:before:-inset-2 [&_[role=switch]]:before:content-['']";
 
 /* ------------------------------------------------------------------ */
 /* Privacidad                                                          */

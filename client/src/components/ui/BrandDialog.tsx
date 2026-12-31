@@ -94,7 +94,7 @@ export default function BrandDialog({ open, onClose, title, description, childre
               {title}
             </h2>
             {description ? (
-              <div id={descriptionId} className="mt-2 text-sm font-semibold leading-relaxed text-ink/65">
+              <div id={descriptionId} className="mt-2 text-base font-medium leading-snug text-ink/80">
                 {description}
               </div>
             ) : null}

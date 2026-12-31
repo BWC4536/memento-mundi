@@ -33,7 +33,13 @@ function Holder({ profile, onEdit }: { profile: Profile; onEdit: () => void }) {
     profile.website ? { href: profile.website, label: websiteLabel(profile.website), name: "Web" } : null,
   ].flatMap((item) => (item ? [item] : []));
   // La palabra más ancha del nombre manda en el cuerpo de letra, para no partirla.
-  const widest = Math.max(1, ...profile.displayName.split(/\s+/).map(brasikaWidth));
+  const words = profile.displayName.trim().split(/\s+/);
+  const widest = Math.max(1, ...words.map(brasikaWidth));
+  // Mismo criterio que PageTitle: la tilde sube y la J (o la Q) baja. Si pueden encontrarse de una línea a otra, hace falta aún más aire.
+  const accent = /[áéíóúüñ]/i;
+  const descender = /[jq]/i;
+  const collides = descender.test(words.slice(0, -1).join("")) && accent.test(words.slice(1).join(""));
+  const leading = collides ? "!leading-[1.45]" : accent.test(profile.displayName) || descender.test(profile.displayName) ? "!leading-[1.2]" : "!leading-[1.08]";
 
   return (
     <>
@@ -47,7 +53,7 @@ function Holder({ profile, onEdit }: { profile: Profile; onEdit: () => void }) {
 
       <div className="@container mt-6">
         <h1
-          className="break-words font-display uppercase !leading-[1.08] text-teal ![font-size:var(--name-size)]"
+          className={`break-words font-display uppercase ${leading} text-teal ![font-size:var(--name-size)]`}
           style={{ "--name-size": `max(1.6rem, min(calc(100cqw / ${(widest * 1.02).toFixed(2)}), 4.25rem))` } as CSSProperties}
         >
           {profile.displayName}

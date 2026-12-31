@@ -3,7 +3,7 @@ import Mascot, { type MascotName } from "@/components/ui/Mascot";
 const STEPS: readonly { mascot: MascotName; title: string; text: string }[] = [
   { mascot: "28-pegatina-despegar", title: "Pega", text: "Pon la pegatina en una postal, en la mochila o en tu cuaderno de viaje." },
   { mascot: "13-escanear-qr", title: "Escanea", text: "Acerca el móvil o lee el QR y se desbloquea el scrapbook de ese viaje." },
-  { mascot: "12-scrapbook-album", title: "Vuelve", text: "Añade fotos, invita a quien fue contigo y ábrelo cuando quieras." },
+  { mascot: "12-scrapbook-album", title: "Vuelve", text: "Añade fotos y ábrelo cuando quieras." },
 ];
 
 /** Tres viñetas en una sola tira: la misma línea entra por un borde de la pantalla y sale por el otro. En móvil, baja. */

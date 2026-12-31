@@ -125,7 +125,7 @@ export default function ComposerSheet({ places, defaultPlaceId = null, onClose, 
   };
 
   return (
-    <Sheet label="Nueva publicación" onClose={() => !publishing && onClose()} width="lg" layer="top">
+    <Sheet label="Nueva publicación" onClose={() => !publishing && onClose()} width="lg" layer="top" bodyClassName="scroll-pb-28">
       <h2 className="pr-14 pt-2 font-display !leading-[1.12] text-teal ![font-size:clamp(1.9rem,8vw,2.75rem)] sm:pt-0">Nueva publicación</h2>
 
       <input ref={inputRef} type="file" multiple accept={`${IMAGE_INPUT_ACCEPT},${VIDEO_ACCEPT}`} className="hidden" onChange={(event) => { addFiles(event.target.files); event.target.value = ""; }} />

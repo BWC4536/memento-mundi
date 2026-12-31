@@ -35,6 +35,10 @@ export default function ScrapbookEditorPage({ id }: { id: string }) {
   const syncState = useSyncState(sync, id);
   // Hasta saber quién es no se abre nada: sus borradores están a su nombre.
   const found = !!scrapbook && !auth.loading;
+  const title = scrapbook?.title;
+  useEffect(() => {
+    document.title = `${title ?? "Scrapbook"} · Memento Mundi`;
+  }, [title]);
   const [result, setResult] = useState<{ sync: CompositionSync; id: string; opened: OpenedComposition | "error" } | null>(null);
   // Lo abierto con otra identidad o de otro álbum no vale ni un instante.
   const opened = result && result.sync === sync && result.id === id ? result.opened : null;

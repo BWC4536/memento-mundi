@@ -236,7 +236,7 @@ export default function SocialFeed({ meId, available, canLogin, onLogin, places,
               <div className="mx-auto w-full min-w-0 max-w-[540px] lg:max-w-none">
                 <div role="tablist" aria-label="Qué ver" className="sticky top-0 z-20 -mx-1 mb-8 flex border-b-2 border-ink bg-cream px-1 pt-[calc(0.5rem+env(safe-area-inset-top))] sm:gap-1">
                   {TABS.map((tab) => (
-                    <button key={tab.id} type="button" role="tab" aria-selected={scope === tab.id} onClick={() => setScope(tab.id)} className={`${tabClass(scope === tab.id)} lg:flex-none lg:!px-6`}>
+                    <button key={tab.id} type="button" role="tab" aria-selected={scope === tab.id} onClick={() => setScope(tab.id)} className={`${tabClass(scope === tab.id)} md:!px-2.5 lg:!px-6 ${tab.id === "mine" ? "sm:!min-w-16 lg:flex-initial" : "!shrink-0 lg:flex-none"}`}>
                       {tab.id === "mine" && me?.username ? (
                         <><span className="sm:hidden">{tab.label}</span><span className="hidden sm:inline">@{me.username}</span></>
                       ) : (

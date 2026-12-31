@@ -142,6 +142,24 @@ export default function Home() {
     }
   };
 
+  // El álbum abierto pone su nombre; la lista y la portada, el de index.html.
+  const openTitle = isAuthenticated ? selected?.title : undefined;
+  useEffect(() => {
+    document.title = openTitle ? `${openTitle} · Memento Mundi` : "Memento Mundi — Viaja. Guarda. Vuelve.";
+  }, [openTitle]);
+
+  // El menú de la tarjeta se cierra con Escape y devuelve el foco a su botón.
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setMenu(null);
+      menuTrigger.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [menu]);
+
   if (auth.loading) return (
     <main className="flex min-h-screen items-center justify-center bg-[#EAE7DA]" aria-busy="true">
       <Loader2 className="animate-spin text-ink/50" size={28} aria-label="Cargando" />
@@ -160,17 +178,17 @@ export default function Home() {
       {compositionStatus === "error" ? (
         <>
           <Mascot name="24-offline-sin-wifi" size="md" mobileSize="sm" decorative={false} alt="Sin conexión con el servidor" />
-          <p className="font-display text-3xl">No se pudo abrir “{selected.title}”.</p>
-          <p className="max-w-sm text-sm font-semibold text-ink/60">Revisa tu conexión e inténtalo de nuevo.</p>
-          <div className="flex gap-2">
-            <button type="button" onClick={() => void ensureComposition(selected.id)} className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-ink bg-orange px-4 text-sm font-black shadow-hard-sm"><RotateCcw size={16} /> Reintentar</button>
-            <button type="button" onClick={() => setSelected(null)} className="min-h-11 rounded-xl border-2 border-ink bg-white/70 px-4 text-sm font-black">Volver</button>
+          <h1 className="max-w-xl font-display ![font-size:clamp(1.75rem,5vw,2.5rem)] !leading-[1.2]">No se pudo abrir “{selected.title}”.</h1>
+          <p className="reading !max-w-sm">Revisa tu conexión e inténtalo de nuevo.</p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <ActionButton onClick={() => void ensureComposition(selected.id)}>Reintentar</ActionButton>
+            <ActionButton variant="secondary" onClick={() => setSelected(null)}>Volver</ActionButton>
           </div>
         </>
       ) : (
         <>
           <Mascot name="22-cargando-reloj" size="md" mobileSize="sm" decorative={false} alt="Cargando" />
-          <p className="text-sm font-black uppercase tracking-[.16em] text-ink/60">Abriendo “{selected.title}”…</p>
+          <h1 className="max-w-xl font-display ![font-size:clamp(1.75rem,5vw,2.5rem)] !leading-[1.2]">Abriendo “{selected.title}”…</h1>
         </>
       )}
     </main>

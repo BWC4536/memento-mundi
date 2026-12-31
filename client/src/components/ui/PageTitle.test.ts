@@ -20,6 +20,12 @@ describe("título de página", () => {
     expect(fontSize).toContain(`100cqw / ${(brasikaWidth("scrapbooks") * 1.01).toFixed(2)}`);
   });
 
+  it("abre el interlineado cuando una J o una tilde pueden tocar la línea vecina", () => {
+    expect(pageTitleLayout(["Objetos", "para", "volver"]).leading).toBe("!leading-[1.2]");
+    expect(pageTitleLayout(["El", "álbum"]).leading).toBe("!leading-[1.2]");
+    expect(pageTitleLayout(["Tu", "pasaporte"]).leading).toBe("!leading-[.97]");
+  });
+
   it("una sola línea no se sangra", () => {
     expect(pageTitleLayout(["Tienda"]).indents).toEqual([0]);
   });

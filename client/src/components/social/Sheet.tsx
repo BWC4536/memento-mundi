@@ -16,6 +16,8 @@ type Props = {
   /** Sin padding: la cabecera de un lugar ocupa todo el ancho. */
   bleed?: boolean;
   hideClose?: boolean;
+  /** Clases del contenedor con scroll (p. ej. el hueco para una barra fija abajo). */
+  bodyClassName?: string;
 };
 
 /** Hojas abiertas, de abajo arriba: Escape solo cierra la de encima (los comentarios antes que la publicación). */
@@ -25,7 +27,7 @@ const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]):not([t
 const WIDTHS = { md: "sm:max-w-lg", lg: "sm:max-w-2xl", xl: "sm:max-w-3xl" };
 
 /** Hoja inferior en móvil y ventana centrada en escritorio. Oculta el dock y bloquea el scroll de la página. */
-export default function Sheet({ label, onClose, children, width = "lg", layer = "base", scrollRef, bleed = false, hideClose = false }: Props) {
+export default function Sheet({ label, onClose, children, width = "lg", layer = "base", scrollRef, bleed = false, hideClose = false, bodyClassName = "" }: Props) {
   useImmersiveMode(true);
 
   const panelRef = useRef<HTMLDivElement>(null);
@@ -95,7 +97,7 @@ export default function Sheet({ label, onClose, children, width = "lg", layer = 
             <X size={20} />
           </button>
         )}
-        <div ref={scrollRef} className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${bleed ? "" : "p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6 sm:p-6"}`}>
+        <div ref={scrollRef} className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${bleed ? "" : "p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6 sm:p-6"} ${bodyClassName}`}>
           {children}
         </div>
       </motion.div>

@@ -26,8 +26,8 @@ export function Caption({ text, onTag }: { text: string; onTag?: (tag: string) =
   return (
     <>
       {tokenizeCaption(text).map((part, index) =>
-        part.tag ? (
-          <button key={index} type="button" onClick={() => onTag?.(part.text)} className="font-bold text-teal hover:underline focus-visible:!outline-ink">
+        part.tag && onTag ? (
+          <button key={index} type="button" onClick={() => onTag(part.text)} className="font-bold text-teal hover:underline focus-visible:!outline-ink">
             {part.text}
           </button>
         ) : (
@@ -165,6 +165,13 @@ export default function PostCard({ post, meId, onOpenPlace, onOpenProfile, onOpe
   const [expanded, setExpanded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  // Al seguir desde aquí, el botón se queda como «Siguiendo» para no llevarse el foco consigo.
+  const [followedHere, setFollowedHere] = useState(false);
+  const closeMenu = () => {
+    setMenuOpen(false);
+    menuButtonRef.current?.focus();
+  };
   const mine = post.author.id === meId;
   const name = authorName(post.author);
   const caption = post.caption ?? "";
@@ -175,8 +182,18 @@ export default function PostCard({ post, meId, onOpenPlace, onOpenProfile, onOpe
     const onDown = (event: PointerEvent) => {
       if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
     };
+    // En document y no en window: así Escape cierra el menú sin cerrar además la hoja que haya debajo.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      closeMenu();
+    };
     document.addEventListener("pointerdown", onDown);
-    return () => document.removeEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
   }, [menuOpen]);
 
   return (
@@ -205,12 +222,12 @@ export default function PostCard({ post, meId, onOpenPlace, onOpenProfile, onOpe
               </button>
               <p className="text-base text-ink/80 lining-nums"><time dateTime={post.created_at}>{timeLabel(post.created_at)}</time></p>
             </div>
-            {!mine && !post.following_author ? <FollowButton active={false} name={name} onClick={() => void actions.follow(true)} /> : null}
+            {!mine && (!post.following_author || followedHere) ? <FollowButton active={post.following_author} name={name} onClick={() => { setFollowedHere(true); void actions.follow(); }} /> : null}
             <div ref={menuRef} className="relative shrink-0">
-              <button type="button" onClick={() => setMenuOpen((open) => !open)} aria-label="Más opciones" aria-expanded={menuOpen} className="flex h-11 w-9 items-center justify-center rounded-lg transition-colors hover:bg-card focus-visible:!outline-ink">
+              <button ref={menuButtonRef} type="button" onClick={() => setMenuOpen((open) => !open)} aria-label="Más opciones" aria-expanded={menuOpen} className="flex h-11 w-9 items-center justify-center rounded-lg transition-colors hover:bg-card focus-visible:!outline-ink">
                 <Ellipsis size={22} />
               </button>
-              <AnimatePresence>{menuOpen ? <PostMenu post={post} mine={mine} onClose={() => setMenuOpen(false)} onRemove={() => void actions.remove()} onToggleVisibility={() => void actions.setVisibility(post.visibility === "private" ? "public" : "private")} onOpenPlace={onOpenPlace} /> : null}</AnimatePresence>
+              <AnimatePresence>{menuOpen ? <PostMenu post={post} mine={mine} onClose={closeMenu} onRemove={() => void actions.remove()} onToggleVisibility={() => void actions.setVisibility(post.visibility === "private" ? "public" : "private")} onOpenPlace={onOpenPlace} /> : null}</AnimatePresence>
             </div>
           </header>
 

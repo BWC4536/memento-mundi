@@ -17,6 +17,12 @@ import { useIsImmersive } from "@/lib/immersive";
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
 
+function focusContent() {
+  const main = document.querySelector("main");
+  main?.setAttribute("tabindex", "-1");
+  main?.focus({ preventScroll: true });
+}
+
 /** Aviso de cookies (primera visita) y panel de preferencias (se abre desde cualquier sitio). */
 export default function CookieConsent() {
   const decision = useCookieConsent();
@@ -35,9 +41,17 @@ export default function CookieConsent() {
   useEffect(() => {
     if (open || !fromBanner.current) return;
     fromBanner.current = false;
-    const timer = window.setTimeout(() => banner.current?.querySelector<HTMLButtonElement>("[data-configurar]")?.focus(), 60);
+    // Si ya se ha elegido, el aviso no vuelve: el foco pasa al contenido.
+    const timer = window.setTimeout(() => (consent.store.get() ? focusContent() : banner.current?.querySelector<HTMLButtonElement>("[data-configurar]")?.focus()), 60);
     return () => window.clearTimeout(timer);
   }, [open]);
+
+  /** Rechazar o Aceptar con teclado: el botón se va con el aviso y el foco no puede quedarse en la nada. */
+  const decide = (action: () => void) => (event: { currentTarget: Element }) => {
+    const hadKeyboardFocus = event.currentTarget.matches(":focus-visible");
+    action();
+    if (hadKeyboardFocus) focusContent();
+  };
 
   const save = (next: ConsentChoice) => {
     consent.decide(next);
@@ -45,6 +59,23 @@ export default function CookieConsent() {
   };
 
   const showBanner = !decision && !open && !immersive;
+
+  // Mientras el aviso está a la vista, la página reserva su hueco: se puede bajar por encima de él y lo enfocado no queda detrás.
+  useEffect(() => {
+    const element = banner.current;
+    if (!showBanner || !element) return;
+    const root = document.documentElement;
+    const reserve = () => root.style.setProperty("--cookie-space", `${Math.ceil(element.offsetHeight + parseFloat(getComputedStyle(element).bottom || "0"))}px`);
+    reserve();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(reserve) : null;
+    observer?.observe(element);
+    window.addEventListener("resize", reserve);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", reserve);
+      root.style.removeProperty("--cookie-space");
+    };
+  }, [showBanner]);
 
   return (
     <>

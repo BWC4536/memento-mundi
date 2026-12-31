@@ -68,7 +68,7 @@ const ProfileForm = forwardRef<ProfileFormHandle, { profile: Profile; controller
   };
 
   return (
-    <Section id="perfil" title="Datos" description="Tu nombre, tu foto y tus redes aparecen en los scrapbooks que compartes. Tu email nunca se muestra." collapsible={{ open, onToggle }}>
+    <Section id="perfil" title="Datos" description="Tu nombre, tu foto, tu biografía y tu web aparecen en tu perfil de la comunidad. Tu email nunca se muestra." collapsible={{ open, onToggle }}>
       <form
         noValidate
         onSubmit={(event) => {

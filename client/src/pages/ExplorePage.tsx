@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { Minus, Plus } from "lucide-react";
 import { useLocation } from "wouter";
@@ -76,6 +76,13 @@ export default function ExplorePage({ kind, id }: ExploreProps) {
   const available = !!getSocialRepository() && auth.provider === "supabase" && auth.isAuthenticated;
   const social = useSocialPlaces(available);
 
+  // Sin sesión, la biblioteca solo trae los de muestra: no son «tus» scrapbooks.
+  const myScrapbooks = auth.isAuthenticated ? library.scrapbooks : undefined;
+
+  useEffect(() => {
+    document.title = "Explorar · Memento Mundi";
+  }, []);
+
   // Chinchetas: los lugares de la comunidad + mis scrapbooks con ubicación que aún no pertenecen a ningún lugar.
   const pins = useMemo<AtlasPlace[]>(() => {
     const linked = new Set(social.places.flatMap((place) => place.my_scrapbook_ids ?? []));
@@ -86,9 +93,9 @@ export default function ExplorePage({ kind, id }: ExploreProps) {
       lng: place.lng,
       color: place.following ? "#FA9223" : place.my_scrapbook_ids?.length ? "#F6D27A" : "#F2C5A0",
     }));
-    const scrapbookPins = scrapbooksToPlaces(library.scrapbooks.filter((book) => !linked.has(book.id))).map((place) => ({ ...place, id: `${SCRAPBOOK_PIN}${place.id}` }));
+    const scrapbookPins = scrapbooksToPlaces((myScrapbooks ?? []).filter((book) => !linked.has(book.id))).map((place) => ({ ...place, id: `${SCRAPBOOK_PIN}${place.id}` }));
     return [...placePins, ...scrapbookPins];
-  }, [library.scrapbooks, social.places]);
+  }, [myScrapbooks, social.places]);
   // Mis scrapbooks no salen en la fila de lugares de la comunidad: estos nombres llevan el mapa hasta ellos.
   const scrapbookPins = pins.filter((pin) => pin.id.startsWith(SCRAPBOOK_PIN));
 
@@ -154,7 +161,7 @@ export default function ExplorePage({ kind, id }: ExploreProps) {
                 <button type="button" onClick={() => mapRef.current?.zoomBy(-1)} className="flex h-12 w-12 items-center justify-center transition-colors hover:bg-orange focus-visible:!outline-ink focus-visible:!outline-offset-[-6px]" aria-label="Alejar mapa"><Minus size={22} /></button>
               </div>
               {/* La mascota sujeta la instrucción; al salir las chinchetas las dos se apartan. */}
-              {tilesError || zoom < 4 ? (
+              {tilesError || (zoom < 4 && pins.length > 0) ? (
                 <div className="pointer-events-none absolute left-3 top-3 z-20 flex max-w-[calc(100%-5.75rem)] items-center sm:left-4 sm:top-4 sm:max-w-md">
                   <Mascot name="10-mapa-explorar" size="sm" tilt={-4} className="-ml-3 -mr-1 max-[379px]:hidden !w-[4.5rem] shrink-0 sm:!w-28" priority />
                   <p role="status" className="rounded-xl border-2 border-ink bg-card px-3.5 py-2.5 text-[1.0625rem] font-semibold leading-snug">

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { useAppAuth } from "@/hooks/useAppAuth";
 import SiteFooter from "@/components/SiteFooter";
@@ -20,6 +20,10 @@ export default function StorePage() {
   const [latest, setLatest] = useState<PackId | null>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const kitButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    document.title = "Tienda · Memento Mundi";
+  }, []);
 
   const add = (id: PackId) => { setLatest(id); setKit((current) => addToKit(current, id)); };
   const openKit = () => {
@@ -44,7 +48,7 @@ export default function StorePage() {
       <StickerScrollHero />
 
       <div className="mx-auto max-w-7xl px-4 pt-24 sm:px-8 sm:pt-28 lg:px-12">
-        <PageTitle lines={["Objetos", "para", "volver"]} className="[&_h1]:!leading-[1.2] lg:!grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" aside={<CounterScene className="mx-auto max-w-[34rem]" />}>
+        <PageTitle lines={["Objetos", "para", "volver"]} className="lg:!grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" aside={<CounterScene className="mx-auto max-w-[34rem]" />}>
           <p>Memento empieza en una pegatina: la pegas donde quieras y, al acercar el móvil, se abre el scrapbook de tu viaje.</p>
           <ActionButton href="#packs">Ver los packs</ActionButton>
         </PageTitle>

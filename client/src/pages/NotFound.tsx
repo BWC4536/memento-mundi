@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import SiteFooter from "@/components/SiteFooter";
 import ActionButton from "@/components/ui/ActionButton";
 import Mascot from "@/components/ui/Mascot";
@@ -6,6 +7,10 @@ import Print from "@/components/ui/Print";
 import { PAISAJES } from "@/lib/paisajes";
 
 export default function NotFound() {
+  useEffect(() => {
+    document.title = "Página no encontrada · Memento Mundi";
+  }, []);
+
   return (
     <main className="min-h-screen overflow-x-clip bg-[#EAE7DA] pt-24 sm:pt-28">
       <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-8 lg:px-12">

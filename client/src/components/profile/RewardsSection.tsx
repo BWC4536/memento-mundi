@@ -44,7 +44,7 @@ export default function RewardsSection({ points, claims, controller }: { points:
     if (result.ok) {
       setUrl("");
       setError(undefined);
-      toast.success("¡Recibido! Te avisaremos cuando lo revisemos.");
+      toast.success("Recibido. El estado aparece aquí, en Tus solicitudes.");
     } else setError(result.message);
   };
 

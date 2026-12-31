@@ -29,8 +29,12 @@ export function pageTitleLayout(lines: readonly string[]) {
     ? Math.max(1, ...lines.flatMap((line) => line.split(/\s+/)).map(brasikaWidth))
     : Math.max(...widths.map((width, index) => width + indents[index]), widest);
   const cap = wraps ? "clamp(2.5rem, 9vw, 5rem)" : "clamp(3.25rem, 16vw, 8.25rem)";
+  // La tilde de una mayúscula sobresale por arriba y la J por abajo: necesitan aire para no chocar con la línea vecina.
+  const accented = /[áéíóúüñ]/i.test((wraps ? lines : lines.slice(1)).join(""));
+  const descends = /j/i.test((wraps ? lines : lines.slice(0, -1)).join(""));
+  const leading = accented || descends ? "!leading-[1.2]" : wraps ? "!leading-[1.02]" : "!leading-[.97]";
   // El 1 % de más absorbe el redondeo.
-  return { wraps, indents, fontSize: `max(1.5rem, min(calc(100cqw / ${(needed * 1.01).toFixed(2)}), ${cap}))` };
+  return { wraps, indents, leading, fontSize: `max(1.5rem, min(calc(100cqw / ${(needed * 1.01).toFixed(2)}), ${cap}))` };
 }
 
 type Props = {
@@ -45,11 +49,7 @@ type Props = {
 
 /** Título de página (h1) sobre papel: Brasika verde, enorme y a la izquierda. El margen exterior lo pone la página. */
 export default function PageTitle({ lines, children, aside, className = "" }: Props) {
-  const { wraps, indents, fontSize } = pageTitleLayout(lines);
-  // La tilde de una mayúscula sobresale por arriba y la J por abajo: necesitan aire para no chocar con la línea vecina.
-  const accented = /[áéíóúüñ]/i.test((wraps ? lines : lines.slice(1)).join(""));
-  const descends = /j/i.test((wraps ? lines : lines.slice(0, -1)).join(""));
-  const leading = accented ? "!leading-[1.2]" : descends ? "!leading-[1.12]" : wraps ? "!leading-[1.02]" : "!leading-[.97]";
+  const { wraps, indents, leading, fontSize } = pageTitleLayout(lines);
 
   return (
     <header className={`grid items-center gap-x-10 gap-y-9 ${aside ? "lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]" : ""} ${className}`}>
