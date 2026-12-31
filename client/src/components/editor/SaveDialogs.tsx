@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { Cloud, CloudOff, Loader2, LogIn, RotateCcw, Save, Smartphone } from "lucide-react";
-import type { ScrapbookComposition } from "@/lib/composition";
+import { getContentBounds, type ScrapbookComposition } from "@/lib/composition";
 import type { SyncConflict, SyncState } from "@/lib/composition-sync";
 import { summarizeVersion, type SyncNotice } from "@/lib/sync-messages";
 import CompositionCanvas from "@/components/scrapbook/CompositionCanvas";
@@ -122,13 +122,14 @@ export function CloseDialog({ state, onSaveAndClose, onLeavePending, onDiscard, 
 
 function VersionCard({ icon, title, composition, other, action, onChoose, main }: { icon: ReactNode; title: string; composition: ScrapbookComposition; other: ScrapbookComposition; action: string; onChoose: () => void; main?: boolean }) {
   const { counts, onlyHere } = summarizeVersion(composition, other);
+  const { width, height } = getContentBounds(composition);
   return (
     <section aria-label={title} className="flex flex-col gap-2 rounded-2xl border-2 border-ink bg-white/60 p-3">
-      <h3 className="flex items-center gap-1.5 text-sm font-black">
+      <h3 className="flex items-center gap-1.5 !text-xl [&>svg]:shrink-0">
         {icon} {title}
       </h3>
-      <div className="flex h-24 items-center justify-center overflow-hidden rounded-xl border-2 border-ink/20 bg-[#D8E2DC] sm:h-32" aria-hidden="true">
-        <CompositionCanvas composition={composition} label="" className="max-h-full w-full" />
+      <div className="flex h-24 items-center justify-center overflow-hidden rounded-xl border-2 border-ink/20 bg-[#D8E2DC] [container-type:size] sm:h-32" aria-hidden="true">
+        <CompositionCanvas composition={composition} label="" className="shrink-0" style={{ width: `min(100cqw, ${(100 * width) / height}cqh)` }} />
       </div>
       <p className="text-[12px] font-bold text-ink/70">{counts}</p>
       {onlyHere.length ? <p className="text-[12px] font-semibold text-ink/70 [overflow-wrap:anywhere]">Solo aquí: {onlyHere.map((text) => `«${text}»`).join(", ")}</p> : null}

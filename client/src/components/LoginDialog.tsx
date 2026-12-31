@@ -30,8 +30,15 @@ export default function LoginDialog() {
     }
   }, [ready]);
 
+  // Solo cuenta una sesión nueva: con la caducada (el servidor la rechaza, pero aún consta aquí) hay que dejar entrar otra vez.
+  const tokenAtOpen = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    if (open && session) {
+    if (!open) {
+      tokenAtOpen.current = undefined;
+      return;
+    }
+    if (tokenAtOpen.current === undefined) tokenAtOpen.current = session?.accessToken ?? null;
+    if (session && session.accessToken !== tokenAtOpen.current) {
       closeLoginDialog();
       toast.success("Sesión iniciada. ¡Bienvenido a tu atlas!");
     }
