@@ -39,9 +39,9 @@ function AutoVideo({ media, label }: { media: SocialMedia; label: string }) {
         }}
         onPointerUp={(event) => event.stopPropagation()}
         aria-label={muted ? "Activar sonido" : "Silenciar"}
-        className="absolute bottom-3 right-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-ink/70 text-cream backdrop-blur transition-transform hover:scale-105"
+        className="absolute bottom-3 right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border-2 border-ink bg-card text-ink transition-colors hover:bg-orange"
       >
-        {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+        {muted ? <VolumeX size={19} /> : <Volume2 size={19} />}
       </button>
     </div>
   );
@@ -100,9 +100,9 @@ export default function MediaCarousel({ media, alt, onDoubleTap }: Props) {
         {media.map((item, position) => (
           <div key={item.id} className="h-full w-full shrink-0 snap-center snap-always">
             {item.kind === "video" ? (
-              <AutoVideo media={item} label={`${alt} · vídeo ${position + 1}`} />
+              <AutoVideo media={item} label={`${alt}, vídeo ${position + 1}`} />
             ) : (
-              <img src={item.url} alt={many ? `${alt} · foto ${position + 1} de ${media.length}` : alt} loading="lazy" decoding="async" draggable={false} className="h-full w-full object-cover" />
+              <img src={item.url} alt={many ? `${alt}, foto ${position + 1} de ${media.length}` : alt} loading="lazy" decoding="async" draggable={false} className="h-full w-full object-cover" />
             )}
           </div>
         ))}
@@ -110,17 +110,17 @@ export default function MediaCarousel({ media, alt, onDoubleTap }: Props) {
 
       {many ? (
         <>
-          <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-ink/70 px-2 py-0.5 text-[11px] font-black text-cream backdrop-blur">
+          <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-ink px-2.5 py-1 text-[15px] font-bold leading-none text-cream lining-nums">
             {index + 1}/{media.length}
           </span>
           {index > 0 ? (
-            <button type="button" aria-label="Anterior" onPointerUp={(event) => event.stopPropagation()} onClick={() => goTo(index - 1)} className="absolute left-2 top-1/2 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border-2 border-ink bg-cream/90 opacity-0 shadow-hard-sm transition-opacity group-hover/carousel:opacity-100 sm:flex">
-              <ChevronLeft size={16} />
+            <button type="button" aria-label="Anterior" onPointerUp={(event) => event.stopPropagation()} onClick={() => goTo(index - 1)} className="absolute left-2 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-ink bg-card opacity-0 transition-opacity hover:bg-orange focus-visible:opacity-100 focus-visible:!outline-ink group-hover/carousel:opacity-100 sm:flex">
+              <ChevronLeft size={20} />
             </button>
           ) : null}
           {index < media.length - 1 ? (
-            <button type="button" aria-label="Siguiente" onPointerUp={(event) => event.stopPropagation()} onClick={() => goTo(index + 1)} className="absolute right-2 top-1/2 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border-2 border-ink bg-cream/90 opacity-0 shadow-hard-sm transition-opacity group-hover/carousel:opacity-100 sm:flex">
-              <ChevronRight size={16} />
+            <button type="button" aria-label="Siguiente" onPointerUp={(event) => event.stopPropagation()} onClick={() => goTo(index + 1)} className="absolute right-2 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-ink bg-card opacity-0 transition-opacity hover:bg-orange focus-visible:opacity-100 focus-visible:!outline-ink group-hover/carousel:opacity-100 sm:flex">
+              <ChevronRight size={20} />
             </button>
           ) : null}
           <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1.5">

@@ -1,4 +1,4 @@
-import { Bell, BellRing, BookOpen, Loader2, MapPin, Plus, QrCode, Share2 } from "lucide-react";
+import { Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { describeSocialError, getSocialRepository, useFeed } from "@/hooks/useSocial";
 import { plural } from "@/lib/social/format";
@@ -6,10 +6,10 @@ import { placeUrl, shareLink } from "@/lib/social/share";
 import { emitSocial } from "@/lib/social/sync";
 import type { SocialPlace, SocialPost } from "@/lib/social/types";
 import type { Scrapbook } from "@/lib/scrapbooks";
+import ActionButton from "@/components/ui/ActionButton";
+import Print from "@/components/ui/Print";
 import PostGrid from "./PostGrid";
 import Sheet from "./Sheet";
-
-const KIND_LABEL = { city: "Ciudad", country: "País", region: "Región", spot: "Rincón" } as const;
 
 type Props = {
   slug: string;
@@ -39,7 +39,7 @@ export default function PlaceSheet({ slug, places, placesLoading, scrapbooks, on
     emitSocial({ type: "place-follow", placeId: place.id, following: value });
     try {
       await repo.setFollowingPlace(place.id, value);
-      if (value) toast.success(`Verás más de ${place.name} en “Siguiendo”.`);
+      if (value) toast.success(`Verás más de ${place.name} en «Siguiendo».`);
     } catch (error) {
       emitSocial({ type: "place-follow", placeId: place.id, following: !value });
       toast.error(describeSocialError(error));
@@ -53,80 +53,62 @@ export default function PlaceSheet({ slug, places, placesLoading, scrapbooks, on
   };
 
   return (
-    <Sheet label={place ? `Lugar: ${place.name}` : "Lugar"} onClose={onClose} width="xl" bleed>
+    <Sheet label={place ? `Lugar: ${place.name}` : "Lugar"} onClose={onClose} width="xl">
       {!place ? (
-        <div className="flex min-h-[50dvh] flex-col items-center justify-center gap-3 p-8 text-center">
-          {placesLoading ? <Loader2 className="animate-spin text-ink/40" size={26} aria-label="Cargando" /> : <p className="font-display text-3xl font-black">Este lugar no está en el mapa.</p>}
+        <div className="flex min-h-[50dvh] flex-col items-center justify-center p-4 text-center">
+          {placesLoading ? <Loader2 className="animate-spin text-ink/70" size={26} aria-label="Cargando" /> : <p className="text-balance font-display text-3xl !leading-[1.12]">Este lugar no está en el mapa</p>}
         </div>
       ) : (
         <>
-          <div className="relative h-[42dvh] min-h-[260px] overflow-hidden border-b-2 border-ink bg-[#cbd8d2] sm:h-[340px]">
+          <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-6 pt-9 sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-9 sm:px-3 sm:pt-4">
             {place.cover_url ? (
-              <img src={place.cover_url} alt={`Portada de ${place.name}`} className="h-full w-full object-cover" />
-            ) : (
-              <div className="flex h-full items-center justify-center">
-                <MapPin size={64} className="text-ink/25" />
+              <>
+                <Print src={place.cover_url} alt={`Portada de ${place.name}`} ratio={3 / 2} tilt={-1.4} className="mx-auto w-[94%] sm:hidden" priority />
+                <Print src={place.cover_url} alt={`Portada de ${place.name}`} tilt={-2.5} className="hidden w-full sm:block" priority />
+              </>
+            ) : null}
+            <div className={`min-w-0 ${place.cover_url ? "" : "pr-14 sm:col-span-2"}`}>
+              <h2 className="break-words font-display !leading-[1.12] text-teal ![font-size:clamp(2.4rem,11vw,4.25rem)]">{place.name}</h2>
+              {place.kind !== "country" && place.country ? <p className="mt-1 text-xl">{place.country}</p> : null}
+              <p className="mt-2 text-lg text-ink/80 lining-nums">
+                {plural(place.post_count, "publicación", "publicaciones")} y {plural(place.follower_count, "seguidor", "seguidores")}
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <ActionButton onClick={() => onCompose(place.id)}>Publicar aquí</ActionButton>
+                <ActionButton variant="secondary" onClick={() => void toggleFollow()} aria-pressed={place.following}>{place.following ? "Siguiendo" : "Seguir lugar"}</ActionButton>
+                <ActionButton variant="secondary" className="!px-3.5" onClick={() => void share()} aria-label={`Compartir ${place.name}`}><Share2 size={20} /></ActionButton>
               </div>
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/15 to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 p-5 text-cream sm:p-7">
-              <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-orange">
-                <MapPin size={12} aria-hidden /> {KIND_LABEL[place.kind]} · {place.country}
-              </p>
-              <h2 className="mt-1 break-words font-display text-4xl font-black leading-[1.04] tracking-[-.01em] min-[400px]:text-5xl sm:text-6xl">{place.name}</h2>
-              <p className="mt-2 text-xs font-black text-cream/80">
-                {plural(place.post_count, "publicación", "publicaciones")} · {plural(place.follower_count, "seguidor", "seguidores")}
-              </p>
             </div>
           </div>
 
-          <div className="space-y-4 p-4 sm:p-6">
-            <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => void toggleFollow()} aria-pressed={place.following} className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-ink px-4 text-sm font-black shadow-hard-sm transition-colors sm:flex-none ${place.following ? "bg-cream hover:bg-white" : "bg-orange hover:bg-ink hover:text-cream"}`}>
-                {place.following ? <BellRing size={16} /> : <Bell size={16} />} {place.following ? "Siguiendo" : "Seguir lugar"}
-              </button>
-              <button type="button" onClick={() => onCompose(place.id)} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-ink px-4 text-sm font-black text-cream shadow-hard-sm transition-colors hover:bg-orange hover:text-ink sm:flex-none">
-                <Plus size={16} /> Publicar aquí
-              </button>
-              <button type="button" onClick={() => void share()} aria-label={`Compartir ${place.name}`} className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-ink bg-cream shadow-hard-sm hover:bg-white">
-                <Share2 size={16} />
-              </button>
-            </div>
-
-            {mine.length ? (
-              <div className="rounded-2xl border-2 border-ink bg-white/55 p-3">
-                <p className="text-[10px] font-black uppercase tracking-[0.16em] text-ink/55">Tus scrapbooks aquí</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {mine.map((book) => (
-                    <button key={book.id} type="button" onClick={() => onOpenScrapbook(book.id)} className="flex items-center gap-2 rounded-full border-2 border-ink bg-cream py-1 pl-1 pr-3 text-xs font-black transition-colors hover:bg-orange">
-                      <img src={book.cover} alt="" className="h-7 w-7 rounded-full border-2 border-ink object-cover" />
-                      {book.title}
-                      <BookOpen size={13} aria-hidden />
+          {mine.length ? (
+            <div className="mt-9 sm:px-3">
+              <h3 className="font-display ![font-size:1.5rem]">Tus scrapbooks de aquí</h3>
+              <ul className="mt-2">
+                {mine.map((book) => (
+                  <li key={book.id}>
+                    <button type="button" onClick={() => onOpenScrapbook(book.id)} className="group flex min-h-14 w-full items-center gap-3 rounded-lg text-left text-lg font-bold focus-visible:!outline-ink">
+                      <img src={book.cover} alt="" className="h-12 w-10 shrink-0 rounded-md border-2 border-ink object-cover" />
+                      <span className="min-w-0 break-words group-hover:underline">{book.title}</span>
                     </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            <p className="flex items-start gap-2 rounded-2xl border-2 border-dashed border-ink/25 p-3 text-xs font-semibold leading-relaxed text-ink/60">
-              <QrCode size={16} className="mt-0.5 shrink-0" aria-hidden /> Pronto: escanea el QR de este sitio, haz o sube una foto y aparecerá aquí y en la librería de tu scrapbook.
-            </p>
-
-            <div>
-              <p className="mb-3 text-[10px] font-black uppercase tracking-[0.18em] text-orange">Lo que ha visto la gente en {place.name}</p>
-              <div className="-mx-4 sm:mx-0 sm:overflow-hidden sm:rounded-2xl sm:border-2 sm:border-ink">
-                <PostGrid
-                  posts={feed.posts}
-                  loading={feed.loading}
-                  done={feed.done}
-                  error={feed.error}
-                  onLoadMore={feed.loadMore}
-                  onOpen={onOpenPost}
-                  emptyTitle={`Nadie ha publicado en ${place.name} todavía.`}
-                  emptyBody="Sé la primera persona en dejar aquí una foto o un vídeo."
-                />
-              </div>
+                  </li>
+                ))}
+              </ul>
             </div>
+          ) : null}
+
+          <div className="mt-9 sm:px-3">
+            {feed.posts.length || feed.loading ? <h3 className="mb-4 font-display !leading-[1.12] ![font-size:1.5rem]">Lo que ha visto la gente</h3> : null}
+            <PostGrid
+              posts={feed.posts}
+              loading={feed.loading}
+              done={feed.done}
+              error={feed.error}
+              onLoadMore={feed.loadMore}
+              onOpen={onOpenPost}
+              emptyTitle={`Nadie ha publicado en ${place.name} todavía`}
+              emptyBody="Si has estado, deja aquí la primera foto o el primer vídeo."
+            />
           </div>
         </>
       )}

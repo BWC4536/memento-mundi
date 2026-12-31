@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Globe, Loader2, Pencil, Search, Share2, UserCheck, UserPlus } from "lucide-react";
+import { Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { describeSocialError, getSocialRepository, useFeed } from "@/hooks/useSocial";
-import { authorName, compactCount } from "@/lib/social/format";
+import { authorName, plural } from "@/lib/social/format";
 import { profileUrl, shareLink } from "@/lib/social/share";
 import { emitSocial, useSocialEvents } from "@/lib/social/sync";
 import type { ConnectionKind, SocialPost, SocialProfile } from "@/lib/social/types";
+import ActionButton from "@/components/ui/ActionButton";
 import PostGrid from "./PostGrid";
 import Sheet from "./Sheet";
 import SocialAvatar from "./SocialAvatar";
@@ -66,79 +67,66 @@ export default function ProfileSheet({ userId, meId, onClose, onOpenPost, onEdit
   return (
     <Sheet label={profile ? `Perfil de ${name}` : "Perfil"} onClose={onClose} width="xl">
       {profile === undefined && !error ? (
-        <div className="flex min-h-[40dvh] items-center justify-center"><Loader2 className="animate-spin text-ink/40" size={26} aria-label="Cargando perfil" /></div>
+        <div className="flex min-h-[40dvh] items-center justify-center"><Loader2 className="animate-spin text-ink/70" size={26} aria-label="Cargando perfil" /></div>
       ) : !profile ? (
         <div className="flex min-h-[40dvh] flex-col items-center justify-center gap-2 text-center">
-          <p className="font-display text-3xl font-black">{error ?? "Este perfil es privado o ya no existe."}</p>
+          <p className="text-balance font-display text-3xl !leading-[1.12]">{error ?? "Este perfil es privado o ya no existe."}</p>
         </div>
       ) : (
         <>
-          <div className="flex items-center gap-3 pr-10 min-[400px]:gap-5 sm:gap-8">
-            <SocialAvatar author={profile} size={72} className="shadow-hard-sm min-[400px]:!h-[88px] min-[400px]:!w-[88px] sm:!h-[112px] sm:!w-[112px]" />
-            <div className="grid min-w-0 flex-1 grid-cols-3 gap-1 text-center">
-              {([
-                [profile.post_count, profile.post_count === 1 ? "publicación" : "publicaciones", null],
-                [profile.follower_count, profile.follower_count === 1 ? "seguidor" : "seguidores", "followers"],
-                [profile.following_count, "seguidos", "following"],
-              ] as const).map(([value, label, kind]) => {
-                const content = (
+          <div className="flex flex-col gap-5 pt-2 sm:flex-row sm:gap-8 sm:px-3 sm:pt-4">
+            <SocialAvatar author={profile} size={112} className="shadow-hard-sm" />
+            <div className="min-w-0 flex-1 sm:pr-12">
+              <h2 className="break-words font-display !leading-[1.12] text-teal ![font-size:clamp(2rem,8vw,3rem)]">{profile.display_name || name}</h2>
+              {profile.username ? <p className="mt-1 break-words text-lg text-ink/80">@{profile.username}{profile.follows_me && !isMe ? ", te sigue" : ""}</p> : profile.follows_me && !isMe ? <p className="mt-1 text-lg text-ink/80">Te sigue</p> : null}
+              {profile.bio ? <p className="reading mt-3 whitespace-pre-line break-words">{profile.bio}</p> : null}
+              {profile.website_url ? (
+                <a href={profile.website_url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-11 max-w-full items-center break-all text-lg font-bold underline decoration-2 underline-offset-4 focus-visible:!outline-ink">
+                  {profile.website_url.replace(/^https?:\/\//, "")}
+                </a>
+              ) : null}
+              <ul className="mt-2 flex flex-wrap gap-x-5 text-lg lining-nums">
+                {([
+                  [plural(profile.post_count, "publicación", "publicaciones"), null],
+                  [plural(profile.follower_count, "seguidor", "seguidores"), "followers"],
+                  [plural(profile.following_count, "seguido", "seguidos"), "following"],
+                ] as const).map(([label, kind]) => (
+                  <li key={kind ?? "posts"} className="flex min-h-11 items-center">
+                    {isMe && kind && onOpenConnections ? (
+                      <button type="button" onClick={() => onOpenConnections(kind)} className="min-h-11 font-bold underline decoration-2 underline-offset-4 focus-visible:!outline-ink">{label}</button>
+                    ) : (
+                      label
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-3 flex flex-wrap gap-3">
+                {isMe ? (
                   <>
-                    <span className="block font-display text-xl font-black min-[400px]:text-2xl sm:text-3xl">{compactCount(Number(value))}</span>
-                    <span className="block truncate text-[9px] font-black uppercase tracking-[0.06em] text-ink/55 min-[400px]:text-[10px]">{label}</span>
+                    <ActionButton onClick={onEditProfile}>Editar perfil</ActionButton>
+                    {onOpenConnections ? <ActionButton variant="secondary" onClick={() => onOpenConnections("friends")}>Amigos</ActionButton> : null}
                   </>
-                );
-                return isMe && kind && onOpenConnections ? (
-                  <button key={label} type="button" onClick={() => onOpenConnections(kind)} className="min-w-0 rounded-xl py-1 transition-colors hover:bg-ink/5">{content}</button>
                 ) : (
-                  <div key={label} className="min-w-0 py-1">{content}</div>
-                );
-              })}
+                  <ActionButton variant={profile.followed_by_me ? "secondary" : "primary"} onClick={() => void toggleFollow()} aria-pressed={profile.followed_by_me}>
+                    {profile.followed_by_me ? "Siguiendo" : profile.follows_me ? "Seguir también" : "Seguir"}
+                  </ActionButton>
+                )}
+                <ActionButton
+                  variant="secondary"
+                  className="!px-3.5"
+                  aria-label="Compartir perfil"
+                  onClick={async () => {
+                    const result = await shareLink(profileUrl(userId), `${name} en Memento Mundi`);
+                    if (result === "copied") toast.success("Enlace copiado.");
+                  }}
+                >
+                  <Share2 size={20} />
+                </ActionButton>
+              </div>
             </div>
           </div>
 
-          <div className="mt-4">
-            <h2 className="break-words font-display text-3xl font-black tracking-[-.01em]">{profile.display_name || name}</h2>
-            {profile.username ? <p className="text-sm font-bold text-ink/55">@{profile.username}</p> : null}
-            {profile.follows_me && !isMe ? <span className="mt-1 inline-block rounded-full bg-ink/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider">Te sigue</span> : null}
-            {profile.bio ? <p className="mt-2 whitespace-pre-line text-sm font-medium leading-relaxed">{profile.bio}</p> : null}
-            {profile.website_url ? (
-              <a href={profile.website_url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 inline-flex items-center gap-1 text-sm font-black text-[#2f6f8f] hover:underline">
-                <Globe size={13} /> {profile.website_url.replace(/^https?:\/\//, "")}
-              </a>
-            ) : null}
-          </div>
-
-          <div className="mt-4 flex gap-2">
-            {isMe ? (
-              <>
-                <button type="button" onClick={onEditProfile} className="flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-cream text-sm font-black shadow-hard-sm hover:bg-white">
-                  <Pencil size={15} /> Editar perfil
-                </button>
-                {onOpenConnections ? (
-                  <button type="button" onClick={() => onOpenConnections("friends")} className="flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-orange text-sm font-black shadow-hard-sm hover:bg-ink hover:text-cream">
-                    <Search size={15} /> Amigos
-                  </button>
-                ) : null}
-              </>
-            ) : (
-              <button type="button" onClick={() => void toggleFollow()} aria-pressed={profile.followed_by_me} className={`flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-ink text-sm font-black shadow-hard-sm transition-colors ${profile.followed_by_me ? "bg-cream hover:bg-white" : "bg-orange hover:bg-ink hover:text-cream"}`}>
-                {profile.followed_by_me ? <UserCheck size={16} /> : <UserPlus size={16} />} {profile.followed_by_me ? "Siguiendo" : profile.follows_me ? "Seguir también" : "Seguir"}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={async () => {
-                const result = await shareLink(profileUrl(userId), `${name} en Memento Mundi`);
-                if (result === "copied") toast.success("Enlace copiado.");
-              }}
-              aria-label="Compartir perfil"
-              className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-ink bg-cream shadow-hard-sm hover:bg-white"
-            >
-              <Share2 size={15} />
-            </button>
-          </div>
-
-          <div className="-mx-4 mt-6 border-t-2 border-ink sm:-mx-6">
+          <div className="mt-9 sm:px-3">
             <PostGrid
               posts={feed.posts}
               loading={feed.loading}
@@ -146,7 +134,7 @@ export default function ProfileSheet({ userId, meId, onClose, onOpenPost, onEdit
               error={feed.error}
               onLoadMore={feed.loadMore}
               onOpen={onOpenPost}
-              emptyTitle={isMe ? "Comparte tu primer recuerdo." : "Aún no ha publicado nada."}
+              emptyTitle={isMe ? "Aún no has publicado nada" : "Aún no ha publicado nada"}
               emptyBody={isMe ? "Tus fotos y vídeos aparecerán aquí y en la chincheta de su lugar." : undefined}
             />
           </div>
