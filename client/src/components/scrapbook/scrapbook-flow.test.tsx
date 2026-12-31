@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   addElement,
   applyFrame,
+  createEmptyComposition,
   createPhotoElement,
   createTextElement,
   findElement,
@@ -14,6 +15,7 @@ import {
   type ScrapbookComposition,
 } from "@/lib/composition";
 import { createMemoryStorage } from "@/lib/composition-storage";
+import { SAVED_STATE } from "@/lib/composition-sync";
 import { createEditorState, editorReducer, type EditorState } from "@/lib/editor-history";
 import { applyCompositionToScrapbooks, getScrapbookComposition, hydrateScrapbooks, persistComposition } from "@/lib/scrapbook-library";
 import { demoScrapbooks } from "@/lib/scrapbooks";
@@ -46,6 +48,10 @@ function editSession(initial: ScrapbookComposition) {
 }
 
 const elementOrder = (markup: string) => Array.from(markup.matchAll(/data-element-id="([^"]+)"/g), (match) => match[1]);
+
+/** Editor sin nada pendiente: estas pruebas solo miran lo que se pinta. */
+const outcome = async () => ({ persisted: true, copied: true });
+const editorProps = { mode: "local" as const, sync: SAVED_STATE, onChange: () => {}, onSave: outcome, onRetry: outcome, onDiscard: async () => {}, onResolveConflict: async () => createEmptyComposition(), onLogin: () => {}, onClose: () => {} };
 
 describe("flujo completo: editar, guardar, cerrar y ver", () => {
   it("la composición guardada sobrevive al cierre del editor y a un refresh", () => {
@@ -108,7 +114,7 @@ describe("flujo completo: editar, guardar, cerrar y ver", () => {
   it("al reabrir el editor se carga la composición guardada", () => {
     const book = demoScrapbooks[0];
     const saved = prepareCompositionForSave(editSession(getScrapbookComposition(book)).state.present);
-    const markup = renderToStaticMarkup(<InfiniteCanvasEditor scrapbook={book} initialComposition={saved} onSave={() => undefined} onClose={() => {}} />);
+    const markup = renderToStaticMarkup(<InfiniteCanvasEditor scrapbook={book} initialComposition={saved} {...editorProps} />);
     expect(markup).toContain(">hola</div>");
     expect(markup).toContain("Guardar");
     expect(markup).toContain('aria-label="Cerrar editor"');
@@ -121,7 +127,7 @@ describe("flujo completo: editar, guardar, cerrar y ver", () => {
     const fresh = { ...demoScrapbooks[0], id: "new-1", createdAt: "2026-11-18T10:00:00.000Z" };
     const composition = getScrapbookComposition(fresh);
     expect(composition.elements).toHaveLength(0);
-    const markup = renderToStaticMarkup(<InfiniteCanvasEditor scrapbook={fresh} initialComposition={composition} onSave={() => undefined} onClose={() => {}} />);
+    const markup = renderToStaticMarkup(<InfiniteCanvasEditor scrapbook={fresh} initialComposition={composition} {...editorProps} />);
     expect(markup).toContain("Tu cuaderno está en blanco");
   });
 });

@@ -7,6 +7,7 @@
  * - Los permisos los imponen las políticas RLS (migración 002) con el token del usuario.
  */
 import { ensureUuidIds, createElementId, sortByZ, type CanvasElement, type ScrapbookComposition } from "../composition";
+import { compositionFingerprint, ensureAssetIds, needsUpload } from "../composition-fingerprint";
 import type { Scrapbook, ScrapbookMember } from "../scrapbooks";
 import { buildAssetStoragePath, compositionToRows, rowsToComposition, SCRAPBOOK_MEDIA_BUCKET, type ScrapbookElementRow, type ScrapbookPageRow } from "../supabase-composition";
 import { SupabaseError, type SupabaseClient } from "./client";
@@ -16,6 +17,26 @@ export const SIGNED_URL_TTL_SECONDS = 60 * 60 * 24 * 7;
 
 export const toStorageRef = (path: string) => `${STORAGE_REF_PREFIX}${path}`;
 export const storagePathFromRef = (value: string | null | undefined) => (value?.startsWith(STORAGE_REF_PREFIX) ? value.slice(STORAGE_REF_PREFIX.length) : null);
+
+/** Fecha de una página recién creada cuyo primer guardado no ha terminado: todavía no es una versión de nadie. */
+export const UNFINISHED_VERSION_MS = 0;
+const REQUEST_TIMEOUT_MS = 30_000;
+const UPLOAD_TIMEOUT_MS = 180_000;
+
+/** La nube tiene otra versión distinta de aquella sobre la que se editó. No se ha escrito nada encima. */
+export class ConflictError extends SupabaseError {
+  constructor(readonly remote: ScrapbookComposition) {
+    super("Este álbum ha cambiado en otro dispositivo.", 409, "conflict");
+    this.name = "ConflictError";
+  }
+}
+
+export type SaveOptions = {
+  /** Versión (`updatedAt` de la nube) sobre la que se editó; null si no existía. Sin este dato no se comprueba nada. */
+  base?: string | null;
+  /** Huellas de intentos anteriores: si la nube tiene una de ellas, el cambio es nuestro. */
+  attempts?: string[];
+};
 
 const PALETTES = ["bg-[#d7dfd6]", "bg-[#e7d8c2]", "bg-[#d8e2dc]", "bg-[#f2c5a0]"];
 
@@ -101,6 +122,9 @@ export function rowToScrapbook(row: ScrapbookRow, index: number, cover: string):
   };
 }
 
+/** Storage responde 400 o 409 «Duplicate» si el archivo ya está: es la subida anterior, que sí llegó. */
+const isAlreadyThere = (error: unknown) => error instanceof SupabaseError && (error.status === 409 || /duplicate|already exists/i.test(`${error.code} ${error.message}`));
+
 const extensionFor = (mime: string) => (mime.includes("png") ? "png" : mime.includes("webp") ? "webp" : "jpg");
 
 export function createScrapbookRepository({ client, getAccessToken, getUserId, toBlob = async (src) => (await fetch(src)).blob() }: RepositoryDeps) {
@@ -127,13 +151,14 @@ export function createScrapbookRepository({ client, getAccessToken, getUserId, t
 
   /** Sustituye las referencias storage:// por URLs firmadas para poder pintarlas. */
   async function resolveMedia(composition: ScrapbookComposition): Promise<ScrapbookComposition> {
-    const paths = composition.elements.map((element) => element.asset?.storagePath ?? storagePathFromRef(element.src)).filter((path): path is string => !!path);
+    const pathOf = (element: CanvasElement) => (needsUpload(element) ? null : element.asset?.storagePath ?? storagePathFromRef(element.src));
+    const paths = composition.elements.map(pathOf).filter((path): path is string => !!path);
     if (paths.length === 0) return composition;
     const signed = await signPaths(paths);
     return {
       ...composition,
       elements: composition.elements.map((element) => {
-        const path = element.asset?.storagePath ?? storagePathFromRef(element.src);
+        const path = pathOf(element);
         if (!path) return element;
         return { ...element, src: signed.get(path) ?? element.src, asset: { ...element.asset, storagePath: path, inline: false } };
       }),
@@ -198,41 +223,61 @@ export function createScrapbookRepository({ client, getAccessToken, getUserId, t
     await client.request(`/rest/v1/scrapbooks?id=eq.${encodeURIComponent(id)}`, { method: "DELETE", accessToken: await token() });
   }
 
-  async function loadComposition(scrapbookId: string): Promise<ScrapbookComposition | null> {
+  /** Página y elementos tal como están en la nube, con las fotos como referencia de Storage. */
+  async function fetchRemote(scrapbookId: string): Promise<ScrapbookComposition | null> {
     const accessToken = await token();
-    const [page] = await client.request<ScrapbookPageRow[]>(`/rest/v1/scrapbook_pages?scrapbook_id=eq.${encodeURIComponent(scrapbookId)}&order=sort_order.asc&limit=1`, { accessToken });
+    const [page] = (await client.request<ScrapbookPageRow[]>(`/rest/v1/scrapbook_pages?scrapbook_id=eq.${encodeURIComponent(scrapbookId)}&order=sort_order.asc&limit=1`, { accessToken, timeoutMs: REQUEST_TIMEOUT_MS })) ?? [];
     if (!page) return null;
-    const rows = await client.request<ScrapbookElementRow[]>(`/rest/v1/scrapbook_elements?page_id=eq.${encodeURIComponent(page.id)}&order=z_index.asc`, { accessToken });
-    const composition = rowsToComposition(page, rows);
-    if (!composition) return null;
-    return resolveMedia({ ...composition, pageId: page.id });
+    const rows = await client.request<ScrapbookElementRow[]>(`/rest/v1/scrapbook_elements?page_id=eq.${encodeURIComponent(page.id)}&order=z_index.asc`, { accessToken, timeoutMs: REQUEST_TIMEOUT_MS });
+    const composition = rowsToComposition(page, rows ?? []);
+    return composition && { ...composition, pageId: page.id };
   }
 
-  /** Sube a Storage las fotos que siguen embebidas (data URL) y registra sus metadatos. */
-  async function uploadInlineMedia(scrapbookId: string, composition: ScrapbookComposition): Promise<ScrapbookComposition> {
+  async function loadComposition(scrapbookId: string): Promise<ScrapbookComposition | null> {
+    const remote = await fetchRemote(scrapbookId);
+    return remote && resolveMedia(remote);
+  }
+
+  /**
+   * Sube a Storage las fotos que siguen embebidas (data URL) y registra sus metadatos.
+   * El archivo se llama como el `assetId` de la foto: repetir la subida escribe en el mismo sitio
+   * (la política de Storage deja a quien la subió reemplazarla) y no crea copias.
+   */
+  async function uploadInlineMedia(scrapbookId: string, composition: ScrapbookComposition) {
     const userId = getUserId();
     if (!userId) throw new SupabaseError("Inicia sesión para subir fotos.", 401, "no_session");
-    const elements: CanvasElement[] = [];
-    for (const element of composition.elements) {
-      if (!element.src || !/^(data|blob):/i.test(element.src)) {
-        elements.push(element);
-        continue;
-      }
-      const blob = await toBlob(element.src);
+    const pending = new Map(composition.elements.filter(needsUpload).map((element) => [element.asset!.assetId!, element]));
+    if (pending.size === 0) return { composition, uploaded: false };
+
+    // La fila se escribe después del archivo: si ya existe, la foto está subida y no se gastan datos otra vez.
+    const registered = await client.request<Array<{ id: string; storage_path: string; mime_type: string }>>(`/rest/v1/scrapbook_assets?select=id,storage_path,mime_type&id=in.(${Array.from(pending.keys()).join(",")})`, {
+      accessToken: await token(),
+      timeoutMs: REQUEST_TIMEOUT_MS,
+    });
+    const done = new Map((registered ?? []).map((row) => [row.id, { storagePath: row.storage_path, mimeType: row.mime_type }]));
+
+    for (const [assetId, element] of Array.from(pending)) {
+      if (done.has(assetId)) continue;
+      const blob = await toBlob(element.src!);
       const mimeType = blob.type || element.asset?.mimeType || "image/jpeg";
-      const assetId = createElementId();
       const path = buildAssetStoragePath(scrapbookId, userId, assetId, `image/${extensionFor(mimeType)}`);
       const accessToken = await token();
-      await client.request(`/storage/v1/object/${SCRAPBOOK_MEDIA_BUCKET}/${path}`, {
+      await client
+        .request(`/storage/v1/object/${SCRAPBOOK_MEDIA_BUCKET}/${path}`, {
+          method: "POST",
+          accessToken,
+          rawBody: blob,
+          headers: { "Content-Type": mimeType, "x-upsert": "true", "cache-control": "31536000" },
+          timeoutMs: UPLOAD_TIMEOUT_MS,
+        })
+        .catch((error) => {
+          if (!isAlreadyThere(error)) throw error;
+        });
+      // Sin política de UPDATE en scrapbook_assets: si la fila ya existe se deja como está.
+      await client.request("/rest/v1/scrapbook_assets?on_conflict=id", {
         method: "POST",
         accessToken,
-        rawBody: blob,
-        headers: { "Content-Type": mimeType, "x-upsert": "true", "cache-control": "31536000" },
-      });
-      await client.request("/rest/v1/scrapbook_assets", {
-        method: "POST",
-        accessToken,
-        headers: { Prefer: "return=minimal" },
+        headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
         body: {
           id: assetId,
           scrapbook_id: scrapbookId,
@@ -242,65 +287,122 @@ export function createScrapbookRepository({ client, getAccessToken, getUserId, t
           width: element.asset?.width ?? null,
           height: element.asset?.height ?? null,
         },
+        timeoutMs: REQUEST_TIMEOUT_MS,
       });
-      elements.push({ ...element, asset: { ...element.asset, storagePath: path, mimeType, inline: false } });
+      done.set(assetId, { storagePath: path, mimeType });
     }
-    return { ...composition, elements };
+    const elements = composition.elements.map((element) => {
+      const file = needsUpload(element) ? done.get(element.asset!.assetId!) : undefined;
+      return file ? { ...element, asset: { ...element.asset, ...file, inline: false } } : element;
+    });
+    return { composition: { ...composition, elements }, uploaded: true };
   }
 
-  async function ensurePageId(scrapbookId: string, composition: ScrapbookComposition, accessToken: string) {
-    if (composition.pageId) return composition.pageId;
-    const [existing] = await client.request<Array<{ id: string }>>(`/rest/v1/scrapbook_pages?select=id&scrapbook_id=eq.${encodeURIComponent(scrapbookId)}&order=sort_order.asc&limit=1`, { accessToken });
-    return existing?.id ?? createElementId();
+  /**
+   * Comprueba que la nube sigue donde la dejamos. Devuelve lo que hay ahora y si ya es
+   * exactamente lo que queremos guardar; si es de otro dispositivo, lanza ConflictError.
+   */
+  async function checkRemote(scrapbookId: string, composition: ScrapbookComposition, { base, attempts = [] }: SaveOptions) {
+    const remote = await fetchRemote(scrapbookId);
+    if (!remote) return { remote, same: false };
+    const print = compositionFingerprint(remote);
+    const unfinished = Date.parse(remote.updatedAt) === UNFINISHED_VERSION_MS;
+    // Con la versión de partida no basta con que coincida: pudo cortarse justo antes de marcar la página.
+    if (!unfinished && remote.updatedAt !== base && print === compositionFingerprint(composition)) return { remote, same: true };
+    const ours = base === undefined || unfinished || remote.updatedAt === base || attempts.includes(print);
+    if (!ours) throw new ConflictError(await resolveMedia(remote).catch(() => remote));
+    return { remote, same: false };
   }
 
-  async function saveComposition(scrapbookId: string, composition: ScrapbookComposition): Promise<ScrapbookComposition> {
+  /**
+   * Guarda la composición. El orden importa: fotos → elementos → página. La página lleva la
+   * versión y se escribe la última y solo si nadie la ha tocado, así un corte a medias deja la
+   * versión anterior y nunca parece un cambio hecho en otro dispositivo.
+   * `updatedAt` del resultado es la versión de la nube.
+   */
+  async function saveComposition(scrapbookId: string, composition: ScrapbookComposition, options: SaveOptions = {}): Promise<ScrapbookComposition> {
     const userId = getUserId();
     if (!userId) throw new SupabaseError("Inicia sesión para guardar en la nube.", 401, "no_session");
-    const uploaded = await uploadInlineMedia(scrapbookId, ensureUuidIds(composition));
-    const accessToken = await token();
-    const pageId = await ensurePageId(scrapbookId, uploaded, accessToken);
+    const prepared = ensureAssetIds(ensureUuidIds(composition));
+    let { remote, same } = await checkRemote(scrapbookId, prepared, options);
+    const { composition: ready, uploaded } = await uploadInlineMedia(scrapbookId, prepared);
+    // Subir fotos puede tardar minutos: antes de escribir volvemos a mirar.
+    if (uploaded && !same) ({ remote, same } = await checkRemote(scrapbookId, prepared, options));
 
     // En la base de datos las fotos subidas se guardan como referencia de Storage, nunca como bytes.
     const forDatabase: ScrapbookComposition = {
-      ...uploaded,
-      elements: uploaded.elements.map((element) => (element.asset?.storagePath ? { ...element, src: toStorageRef(element.asset.storagePath) } : element)),
+      ...ready,
+      elements: ready.elements.map((element) => (element.asset?.storagePath ? { ...element, src: toStorageRef(element.asset.storagePath) } : element)),
     };
-    const { page, elements } = compositionToRows(forDatabase, { scrapbookId, pageId, createdBy: userId });
-
-    await client.request("/rest/v1/scrapbook_pages?on_conflict=id", {
-      method: "POST",
-      accessToken,
-      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-      body: page,
-    });
-    if (elements.length > 0) {
-      await client.request("/rest/v1/scrapbook_elements?on_conflict=id", {
-        method: "POST",
-        accessToken,
-        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-        body: elements,
-      });
-    }
-    const keep = elements.map((row) => row.id);
-    const staleFilter = keep.length ? `&id=not.in.(${keep.join(",")})` : "";
-    await client.request(`/rest/v1/scrapbook_elements?page_id=eq.${pageId}${staleFilter}`, { method: "DELETE", accessToken });
+    const pageId = remote?.pageId ?? createElementId();
+    let version = remote?.updatedAt ?? "";
+    if (!same) version = await writeRows(scrapbookId, pageId, userId, forDatabase, remote);
 
     // Portada = primera foto de la composición. Solo el propietario puede cambiarla (RLS): si no lo es, se ignora.
     const coverPhoto = sortByZ(forDatabase.elements).find((element) => element.type === "photo" && storagePathFromRef(element.src));
     await client
       .request(`/rest/v1/scrapbooks?id=eq.${encodeURIComponent(scrapbookId)}`, {
         method: "PATCH",
-        accessToken,
+        accessToken: await token(),
         headers: { Prefer: "return=minimal" },
-        body: { updated_at: uploaded.updatedAt, ...(coverPhoto ? { cover_image_url: coverPhoto.src } : {}) },
+        body: { updated_at: version, ...(coverPhoto ? { cover_image_url: coverPhoto.src } : {}) },
+        timeoutMs: REQUEST_TIMEOUT_MS,
       })
       .catch(() => undefined);
 
-    return resolveMedia({ ...uploaded, pageId });
+    // Ya está guardado: que falle la firma de las fotos no lo convierte en un error.
+    const stored = { ...ready, pageId, updatedAt: version };
+    return resolveMedia(stored).catch(() => stored);
   }
 
-  return { listScrapbooks, setScrapbookVisibility, createScrapbook, deleteScrapbook, loadComposition, saveComposition, signPaths };
+  async function writeRows(scrapbookId: string, pageId: string, userId: string, composition: ScrapbookComposition, remote: ScrapbookComposition | null) {
+    const accessToken = await token();
+    const { page, elements } = compositionToRows(composition, { scrapbookId, pageId, createdBy: userId });
+    let base = remote?.updatedAt;
+    if (!base) {
+      // Los elementos necesitan que exista su página: se crea marcada como «sin terminar».
+      const [created] =
+        (await client.request<ScrapbookPageRow[]>("/rest/v1/scrapbook_pages", {
+          method: "POST",
+          accessToken,
+          headers: { Prefer: "return=representation" },
+          body: { ...page, updated_at: new Date(UNFINISHED_VERSION_MS).toISOString() },
+          timeoutMs: REQUEST_TIMEOUT_MS,
+        })) ?? [];
+      base = created.updated_at;
+    }
+    if (elements.length > 0) {
+      await client.request("/rest/v1/scrapbook_elements?on_conflict=id", {
+        method: "POST",
+        accessToken,
+        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: elements,
+        timeoutMs: REQUEST_TIMEOUT_MS,
+      });
+    }
+    // Se borra solo lo que hemos visto y ya no está: nunca algo que otra persona acabe de añadir.
+    const keep = new Set(elements.map((row) => row.id));
+    const stale = (remote?.elements ?? []).map((element) => element.id).filter((id) => !keep.has(id));
+    for (let index = 0; index < stale.length; index += 100) {
+      await client.request(`/rest/v1/scrapbook_elements?page_id=eq.${pageId}&id=in.(${stale.slice(index, index + 100).join(",")})`, { method: "DELETE", accessToken, timeoutMs: REQUEST_TIMEOUT_MS });
+    }
+    const { width, height, background, background_json } = page;
+    const [marked] =
+      (await client.request<Array<{ updated_at: string }>>(`/rest/v1/scrapbook_pages?id=eq.${pageId}&updated_at=eq.${encodeURIComponent(base)}&select=updated_at`, {
+        method: "PATCH",
+        accessToken,
+        headers: { Prefer: "return=representation" },
+        body: { width, height, background, background_json },
+        timeoutMs: REQUEST_TIMEOUT_MS,
+      })) ?? [];
+    if (marked) return marked.updated_at;
+    // Nadie ha actualizado la fila: o alguien se adelantó o ya no podemos editar este álbum.
+    const now = await fetchRemote(scrapbookId);
+    if (now && now.updatedAt !== base) throw new ConflictError(await resolveMedia(now).catch(() => now));
+    throw new SupabaseError("Ya no tienes permiso para editar este álbum.", 403, "not_editor");
+  }
+
+  return { listScrapbooks, setScrapbookVisibility, createScrapbook, deleteScrapbook, loadComposition, saveComposition, resolveMedia, signPaths };
 }
 
 export type ScrapbookRepository = ReturnType<typeof createScrapbookRepository>;

@@ -218,6 +218,7 @@ const cookies: LegalDoc = {
               ["memento-mundi:cookie-consent", "Recordar tu elección de cookies", "24 meses"],
               ["memento-mundi:preferences", "Recordar tus preferencias de la app", "Hasta que lo borres"],
               ["memento-mundi:scrapbook:*", "Copia de seguridad de tus scrapbooks en este dispositivo", "Hasta que lo borres"],
+              ["memento-mundi (base de datos del navegador)", "Guardar lo que escribes y tus fotos hasta que llegan a la nube", "Hasta que se suben, los descartas o los borras"],
             ],
           },
         },

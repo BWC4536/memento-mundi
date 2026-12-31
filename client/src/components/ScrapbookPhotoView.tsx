@@ -12,6 +12,8 @@ import Mascot from "@/components/ui/Mascot";
 type Props = {
   scrapbook: Scrapbook;
   composition: ScrapbookComposition;
+  /** Aviso si lo que se ve no está (todo) guardado. */
+  note?: string | null;
   onBack: () => void;
   onEdit: () => void;
   onScan?: () => void;
@@ -27,7 +29,7 @@ function Chip({ children, accent = false }: { children: React.ReactNode; accent?
  * Vista previa del scrapbook: muestra la composición completa guardada (no
  * solo la portada) con las acciones Editar y Ver arriba.
  */
-export default function ScrapbookPhotoView({ scrapbook, composition, onBack, onEdit, initialFullscreen = false }: Props) {
+export default function ScrapbookPhotoView({ scrapbook, composition, note, onBack, onEdit, initialFullscreen = false }: Props) {
   const [fullscreen, setFullscreen] = useState(initialFullscreen);
   const elementCount = composition.elements.length;
   const bounds = useMemo(() => getContentBounds(composition), [composition]);
@@ -64,6 +66,12 @@ export default function ScrapbookPhotoView({ scrapbook, composition, onBack, onE
             />
           </div>
         </div>
+
+        {note ? (
+          <p role="status" className="mt-4 rounded-xl border-2 border-ink bg-[#f2c5a0] px-3 py-2 text-center text-[13px] font-bold">
+            {note}
+          </p>
+        ) : null}
 
         <motion.section
           initial={{ opacity: 0, y: 10 }}

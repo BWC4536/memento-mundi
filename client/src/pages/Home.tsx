@@ -11,6 +11,8 @@ import ScrapbookPhotoView from "@/components/ScrapbookPhotoView";
 import ScrapbookCard, { scrapbookGridVariants } from "@/components/ScrapbookCard";
 import { useAppAuth } from "@/hooks/useAppAuth";
 import { useSharedScrapbookLibrary } from "@/contexts/ScrapbookLibraryContext";
+import { useSyncState } from "@/hooks/useScrapbookLibrary";
+import { previewNote } from "@/lib/sync-messages";
 import { getScrapbookComposition } from "@/lib/scrapbook-library";
 import type { Scrapbook } from "@/lib/scrapbooks";
 import EmptyState from "@/components/ui/EmptyState";
@@ -63,6 +65,7 @@ export default function Home() {
   const compositionStatus = selected ? library.compositionStatus(selected.id) : "ready";
   const selectedComposition = useMemo(() => (selected && (selected.composition || compositionStatus === "ready") ? getScrapbookComposition(selected) : null), [selected, compositionStatus]);
   const { ensureComposition } = library;
+  const syncState = useSyncState(library.sync, selectedId);
 
   useEffect(() => {
     if (selectedId) void ensureComposition(selectedId);
@@ -143,7 +146,7 @@ export default function Home() {
           <p className="font-display text-3xl">No se pudo abrir “{selected.title}”.</p>
           <p className="max-w-sm text-sm font-semibold text-ink/60">Revisa tu conexión e inténtalo de nuevo.</p>
           <div className="flex gap-2">
-            <button type="button" onClick={() => void ensureComposition(selected.id, true)} className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-ink bg-orange px-4 text-sm font-black shadow-hard-sm"><RotateCcw size={16} /> Reintentar</button>
+            <button type="button" onClick={() => void ensureComposition(selected.id)} className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-ink bg-orange px-4 text-sm font-black shadow-hard-sm"><RotateCcw size={16} /> Reintentar</button>
             <button type="button" onClick={() => setSelected(null)} className="min-h-11 rounded-xl border-2 border-ink bg-white/70 px-4 text-sm font-black">Volver</button>
           </div>
         </>
@@ -162,6 +165,7 @@ export default function Home() {
         key={selected.id}
         scrapbook={selected}
         composition={selectedComposition}
+        note={previewNote(syncState)}
         initialFullscreen={new URLSearchParams(window.location.search).has("fullscreen")}
         onBack={() => { setSelected(null); setModal(null); }}
         onEdit={() => setLocation(editorPath(selected.id))}

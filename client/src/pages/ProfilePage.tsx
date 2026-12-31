@@ -140,7 +140,8 @@ export default function ProfilePage() {
       toast.error(result.message);
       return false;
     }
-    clearLocalUserData();
+    await library.clearDrafts();
+    clearLocalUserData(undefined, auth.user?.id);
     await auth.signOut();
     setLocation("/");
     toast.success("Tu cuenta se ha eliminado. Gracias por viajar con nosotros.");

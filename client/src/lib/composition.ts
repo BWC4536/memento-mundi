@@ -59,6 +59,8 @@ export type PhotoCrop = {
 
 /** Referencia al archivo. Nunca contiene bytes: solo URL, clave y metadatos. */
 export type AssetRef = {
+  /** Identificador fijo desde que se elige la foto: da nombre al archivo de Storage y evita copias al reintentar. */
+  assetId?: string;
   storagePath?: string;
   publicUrl?: string;
   mimeType?: string;

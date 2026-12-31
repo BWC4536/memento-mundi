@@ -4,6 +4,7 @@
  */
 import type { AppPreferences } from "./app-preferences";
 import type { CookieConsent } from "./cookie-consent";
+import { CACHE_KEY_PREFIX, DRAFT_KEY_PREFIX } from "./draft-store";
 import type { Scrapbook } from "./scrapbooks";
 import type { ProfileBundle } from "./supabase/profile-repository";
 
@@ -59,13 +60,18 @@ export function downloadJson(data: unknown, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Tras eliminar la cuenta, borra las copias locales de scrapbooks y perfil de este dispositivo. */
-export function clearLocalUserData(storage: Pick<Storage, "length" | "key" | "removeItem"> | null = typeof window !== "undefined" ? window.localStorage : null) {
+/**
+ * Tras eliminar la cuenta, borra las copias locales de scrapbooks y perfil de este dispositivo.
+ * Con `userId` respeta los borradores de otras personas que usen el mismo navegador.
+ * Los que están en IndexedDB los borra la biblioteca (`clearDrafts`).
+ */
+export function clearLocalUserData(storage: Pick<Storage, "length" | "key" | "removeItem"> | null = typeof window !== "undefined" ? window.localStorage : null, userId?: string) {
   if (!storage) return;
+  const isForeign = (key: string) => !!userId && [DRAFT_KEY_PREFIX, CACHE_KEY_PREFIX].some((prefix) => key.startsWith(prefix) && !key.startsWith(`${prefix}${userId}:`));
   const keys: string[] = [];
   for (let index = 0; index < storage.length; index += 1) {
     const key = storage.key(index);
-    if (key && (key.startsWith("memento-mundi:scrapbook") || key === "memento-mundi:profile")) keys.push(key);
+    if (key && !isForeign(key) && (key.startsWith("memento-mundi:scrapbook") || key === "memento-mundi:profile")) keys.push(key);
   }
   keys.forEach((key) => storage.removeItem(key));
 }
