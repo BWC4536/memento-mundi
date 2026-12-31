@@ -178,7 +178,13 @@ export default function InfiniteCanvasEditor({ scrapbook, initialComposition, mo
   const latest = useRef({ composition, selected, isDesktop, pending, conflict: sync.conflict });
   latest.current = { composition, selected, isDesktop, pending, conflict: sync.conflict };
 
-  useEffect(() => onChange(composition), [composition]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Abrir no es un cambio: solo se avisa de lo que pasa después.
+  const reported = useRef(composition);
+  useEffect(() => {
+    if (reported.current === composition) return;
+    reported.current = composition;
+    onChange(composition);
+  }, [composition]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Guardado confirmado (también si llegó en un reintento automático): si no se ha tocado
   // nada desde entonces, adoptamos la versión guardada, con las fotos ya en Storage.

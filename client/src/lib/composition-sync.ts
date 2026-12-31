@@ -82,6 +82,8 @@ type Block = { kind: "sesion" | "permiso" | "conflicto" | "otro"; message: strin
 type Session = {
   id: string;
   hydrated: Promise<void> | null;
+  /** En el dispositivo queda otra copia que esta visita aún no ha enseñado. */
+  unread: boolean;
   base: string | null;
   queued: ScrapbookComposition | null;
   draft: ScrapbookComposition | null;
@@ -146,12 +148,14 @@ export function createCompositionSync({
   const listeners = new Set<() => void>();
   const eventListeners = new Set<(event: SyncEvent) => void>();
   let active = false;
+  /** Cuántas veces ha empezado una sesión: un 401 de la anterior no bloquea la nueva. */
+  let logins = 0;
 
   const session = (id: string): Session => {
     let current = sessions.get(id);
     if (!current) {
       current = {
-        id, hydrated: null, base: null, queued: null, draft: null, saved: null, confirmed: null, attempts: [], seq: 0, copiedSeq: 0, copyFailed: false, readRev: null,
+        id, hydrated: null, unread: false, base: null, queued: null, draft: null, saved: null, confirmed: null, attempts: [], seq: 0, copiedSeq: 0, copyFailed: false, readRev: null,
         writing: Promise.resolve(), draftTimer: null, retryTimer: null, uploading: null, opening: null, loadedAt: null, failures: 0, block: null, transientMessage: null,
         remote: null, recovered: false, missingPhotos: 0, removed: false,
       };
@@ -243,7 +247,11 @@ export function createCompositionSync({
   function hydrate(s: Session): Promise<void> {
     s.hydrated ??= (async () => {
       const found = await drafts.get(owner, s.id);
-      if (pendingOf(s)) return;
+      if (pendingOf(s)) {
+        // Ya hay algo escrito aquí. La copia guardada no se pisa (tiene su hueco): se enseña al volver a abrir.
+        s.unread = found !== null;
+        return;
+      }
       if (found) {
         const { record } = found;
         const prepare = (composition: ScrapbookComposition | null) => composition && ensureAssetIds(composition);
@@ -287,6 +295,7 @@ export function createCompositionSync({
   }
 
   async function openSession(s: Session): Promise<OpenedComposition> {
+    if (s.unread && !pendingOf(s)) Object.assign(s, { unread: false, hydrated: null, readRev: null });
     await hydrate(s);
     if (s.uploading && pendingOf(s)) return opened(s);
     if (s.saved && s.loadedAt !== null && now() - s.loadedAt < FRESH_MS && !s.block) return opened(s);
@@ -422,6 +431,7 @@ export function createCompositionSync({
       if (composition !== source) s.queued = composition;
       const sent = s.queued;
       await writeCopy(s);
+      const login = logins;
       try {
         const stored = await lock(`memento-mundi:guardar:${owner}:${s.id}`, () => target.saveComposition(s.id, sent, { base: s.base, attempts: s.attempts }));
         if (s.removed) return;
@@ -438,6 +448,7 @@ export function createCompositionSync({
         if (!s.queued) announce("subido", s);
       } catch (error) {
         if (s.removed) return;
+        if (error instanceof SupabaseError && error.status === 401 && login !== logins) continue;
         if (isTransient(error)) {
           s.failures += 1;
           s.transientMessage = error instanceof SupabaseError && error.status === 0 ? "No hay conexión." : "El servidor no responde bien ahora mismo.";
@@ -473,8 +484,11 @@ export function createCompositionSync({
 
   /** Hay token nuevo: lo que esperaba por la sesión vuelve a la cola. */
   function sessionRenewed() {
+    logins += 1;
     sessions.forEach((s) => {
-      if (s.block?.kind === "sesion") s.block = null;
+      if (s.block?.kind !== "sesion") return;
+      s.block = null;
+      emit(s);
     });
     void flushQueue();
   }
@@ -570,9 +584,12 @@ export function createCompositionSync({
         eventListeners.delete(listener);
       };
     },
+    /** Álbumes con algo pendiente copiado de verdad en este dispositivo. */
+    pendingIds: () => drafts.list(owner),
+    /** Al arrancar y cada vez que esta persona vuelve a entrar: lo que esperaba por la sesión sigue su camino. */
     start: () => {
       active = true;
-      void flushQueue();
+      sessionRenewed();
     },
     /** Al cambiar de usuario: se copia lo que falte y se deja de reintentar. */
     stop: () => {

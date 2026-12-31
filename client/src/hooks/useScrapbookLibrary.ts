@@ -109,6 +109,9 @@ export function useScrapbookLibrary(user: AppUser | null, provider: "supabase" |
     return engine;
   }, [mode, repository, userId]);
 
+  const currentSync = useRef(sync);
+  currentSync.current = sync;
+
   const failed = useRef(false);
   failed.current = error !== null;
 
@@ -228,6 +231,8 @@ export function useScrapbookLibrary(user: AppUser | null, provider: "supabase" |
       setStatuses((current) => ({ ...current, [id]: "loading" }));
       try {
         const { composition, conflict } = await sync.open(id);
+        // Mientras se abría se ha sabido quién es (o ha cambiado): esto ya no es suyo.
+        if (currentSync.current !== sync) return;
         const visible = conflict?.remote ?? composition;
         // En local, un álbum sin guardar nunca conserva su composición inicial (portada y título).
         if (mode === "cloud" || sync.getState(id).phase !== "guardado" || books.current.some((book) => book.id === id && book.composition)) {

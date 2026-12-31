@@ -4,10 +4,11 @@ import { useLocation } from "wouter";
 import InfiniteCanvasEditor from "@/components/InfiniteCanvasEditor";
 import Mascot, { type MascotName } from "@/components/ui/Mascot";
 import { useAppAuth } from "@/hooks/useAppAuth";
+import PendingCopyNote from "@/components/PendingCopyNote";
 import { ConflictDialog } from "@/components/editor/SaveDialogs";
 import { useSharedScrapbookLibrary } from "@/contexts/ScrapbookLibraryContext";
 import { setEditingScrapbook, useSyncState } from "@/hooks/useScrapbookLibrary";
-import type { OpenedComposition } from "@/lib/composition-sync";
+import type { CompositionSync, OpenedComposition } from "@/lib/composition-sync";
 import { toast } from "sonner";
 
 /** Pantalla de estado (cargando, error, sin sesión) con la misma estética que Home. */
@@ -32,18 +33,21 @@ export default function ScrapbookEditorPage({ id }: { id: string }) {
   const scrapbook = library.scrapbooks.find((book) => book.id === id) ?? null;
   const { sync, publish } = library;
   const syncState = useSyncState(sync, id);
-  const found = !!scrapbook;
-  const [opened, setOpened] = useState<OpenedComposition | "error" | null>(null);
+  // Hasta saber quién es no se abre nada: sus borradores están a su nombre.
+  const found = !!scrapbook && !auth.loading;
+  const [result, setResult] = useState<{ sync: CompositionSync; id: string; opened: OpenedComposition | "error" } | null>(null);
+  // Lo abierto con otra identidad o de otro álbum no vale ni un instante.
+  const opened = result && result.sync === sync && result.id === id ? result.opened : null;
   const [attempt, setAttempt] = useState(0);
 
   // Cada vez que se abre el editor se mira lo pendiente en este dispositivo y la versión de la nube.
   useEffect(() => {
     if (!found) return;
     let ignore = false;
-    setOpened(null);
+    setResult(null);
     sync.open(id).then(
-      (result) => !ignore && setOpened(result),
-      () => !ignore && setOpened("error"),
+      (opened) => !ignore && setResult({ sync, id, opened }),
+      () => !ignore && setResult({ sync, id, opened: "error" }),
     );
     return () => {
       ignore = true;
@@ -70,7 +74,7 @@ export default function ScrapbookEditorPage({ id }: { id: string }) {
   const resolveConflict = useCallback(
     async (keep: "dispositivo" | "nube") => {
       const composition = await sync.resolveConflict(id, keep);
-      setOpened({ composition, recovered: false, conflict: null });
+      setResult({ sync, id, opened: { composition, recovered: false, conflict: null } });
     },
     [id, sync],
   );
@@ -97,6 +101,7 @@ export default function ScrapbookEditorPage({ id }: { id: string }) {
     return (
       <StatusScreen mascot="24-offline-sin-wifi" title="No se pudieron cargar tus scrapbooks.">
         <p className="max-w-sm text-sm font-semibold text-ink/60">{library.error}</p>
+        <PendingCopyNote sync={sync} id={id} />
         <button type="button" onClick={() => void library.reload()} className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-ink bg-orange px-4 text-sm font-black shadow-hard-sm">
           <RotateCcw size={16} /> Reintentar
         </button>

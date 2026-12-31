@@ -572,3 +572,49 @@ describe("dos pestañas y copias incompletas", () => {
     await expect(here.repository.deleteScrapbook(ALBUM)).rejects.toMatchObject({ status: 403 });
   });
 });
+
+describe("cambios de sesión e identidad", () => {
+  it("escribir antes de leer lo guardado no lo pisa ni lo esconde", async () => {
+    const { here, first } = await started();
+    here.sync.stage(ALBUM, note(first, "guardada ayer"));
+    await settle();
+    const next = here.visit();
+    next.stage(ALBUM, note(first, "a destiempo"));
+    await settle();
+    expect(contents((await next.open(ALBUM)).composition)).toContain("a destiempo");
+    await next.discard(ALBUM);
+    const { composition, recovered } = await next.open(ALBUM);
+    expect(recovered).toBe(true);
+    expect(contents(composition)).toContain("guardada ayer");
+  });
+
+  it("lo bloqueado por la sesión caducada se sube solo al volver a entrar", async () => {
+    const { cloud, here, first } = await started();
+    here.sync.start();
+    cloud.fail(401);
+    expect(await here.sync.save(ALBUM, note(first, "en cola"))).toMatchObject({ persisted: false });
+    expect(here.sync.getState(ALBUM).needsLogin).toBe(true);
+    here.sync.stop();
+    cloud.heal();
+    here.sync.start();
+    await settle();
+    expect(cloud.texts()).toContain("en cola");
+    expect(here.sync.getState(ALBUM).phase).toBe("guardado");
+    here.sync.stop();
+  });
+
+  it("un 401 de la sesión anterior que llega después de entrar no bloquea la nueva", async () => {
+    const { cloud, here, first } = await started();
+    here.sync.start();
+    cloud.fail(401, () => true, 1);
+    const release = cloud.hold((_method, path) => path.endsWith("scrapbook_pages"));
+    const saving = here.sync.save(ALBUM, note(first, "a caballo"));
+    await vi.advanceTimersByTimeAsync(50);
+    here.sync.stop();
+    here.sync.start();
+    release();
+    await saving;
+    expect(cloud.texts()).toContain("a caballo");
+    here.sync.stop();
+  });
+});

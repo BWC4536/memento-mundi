@@ -84,11 +84,15 @@ const secondary = "min-h-12 rounded-xl border-2 border-ink bg-white px-3 text-sm
 export function CloseDialog({ state, onSaveAndClose, onLeavePending, onDiscard, onStay }: { state: SyncState; onSaveAndClose: () => void; onLeavePending: () => void; onDiscard: () => void; onStay: () => void }) {
   const saving = state.phase === "guardando";
   const waiting = !state.unsaved && (state.phase === "pendiente" || state.phase === "error" || state.phase === "conflicto" || saving);
-  const canLeave = waiting && state.copied;
+  // Se está subiendo lo anterior y además hay algo nuevo sin guardar: se puede salir si lo nuevo está copiado.
+  const newer = saving && state.unsaved;
+  const canLeave = (waiting || newer) && state.copied;
   const title = saving ? "Se está guardando" : waiting ? "Aún no está en la nube" : "¿Cerrar sin guardar?";
-  const reason = saving ? "Puedes esperar o cerrar." : waiting ? state.message : "Tienes cambios sin guardar en este scrapbook.";
+  const reason = newer ? "Además tienes cambios nuevos sin guardar." : saving ? "Puedes esperar o cerrar." : waiting ? state.message : "Tienes cambios sin guardar en este scrapbook.";
   const copy = canLeave
-    ? state.phase === "error" || state.phase === "conflicto"
+    ? newer
+      ? "Si cierras, lo nuevo se queda en este dispositivo para seguir después."
+      : state.phase === "error" || state.phase === "conflicto"
       ? "Hay una copia en este dispositivo: puedes cerrar y resolverlo después."
       : "Hay una copia en este dispositivo: si cierras, se subirá sola cuando se pueda."
     : state.copyFailed
@@ -104,7 +108,7 @@ export function CloseDialog({ state, onSaveAndClose, onLeavePending, onDiscard, 
         </button>
         {canLeave ? (
           <button type="button" onClick={onLeavePending} className={secondary}>
-            {state.phase === "error" || state.phase === "conflicto" ? "Cerrar y dejarlo pendiente" : "Cerrar y subir después"}
+            {state.phase === "error" || state.phase === "conflicto" ? "Cerrar y dejarlo pendiente" : newer ? "Cerrar y seguir después" : "Cerrar y subir después"}
           </button>
         ) : null}
         {saving ? null : (
