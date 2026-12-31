@@ -47,8 +47,8 @@ export default function CookieConsent() {
   }, [open]);
 
   /** Rechazar o Aceptar con teclado: el botón se va con el aviso y el foco no puede quedarse en la nada. */
-  const decide = (action: () => void) => (event: { currentTarget: Element }) => {
-    const hadKeyboardFocus = event.currentTarget.matches(":focus-visible");
+  const decide = (action: () => void) => () => {
+    const hadKeyboardFocus = !!document.activeElement?.matches(":focus-visible");
     action();
     if (hadKeyboardFocus) focusContent();
   };
@@ -101,10 +101,10 @@ export default function CookieConsent() {
               <button type="button" data-configurar onClick={() => { fromBanner.current = true; openCookiePreferences(); }} className="col-span-2 min-h-11 rounded-md px-1 text-[1.0625rem] font-bold underline decoration-2 underline-offset-4 focus-visible:!outline-ink sm:col-span-1 sm:mr-auto">
                 Configurar
               </button>
-              <ActionButton variant="secondary" onClick={consent.rejectAll} className="!px-4">
+              <ActionButton variant="secondary" onClick={decide(consent.rejectAll)} className="!px-4">
                 Rechazar
               </ActionButton>
-              <ActionButton variant="secondary" onClick={consent.acceptAll} className="!px-4">
+              <ActionButton variant="secondary" onClick={decide(consent.acceptAll)} className="!px-4">
                 Aceptar
               </ActionButton>
             </div>

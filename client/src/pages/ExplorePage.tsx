@@ -135,7 +135,7 @@ export default function ExplorePage({ kind, id }: ExploreProps) {
         <PageTitle
           lines={["El mapa"]}
           className="!gap-y-3"
-          aside={<p className="reading">Toca una chincheta y verás las fotos y los vídeos que ha dejado allí la gente.</p>}
+          aside={<p className="reading">{auth.isAuthenticated ? "Toca una chincheta y verás las fotos y los vídeos que ha dejado allí la gente." : "Al entrar con tu cuenta aparecen las chinchetas, con las fotos y los vídeos de cada sitio."}</p>}
         />
 
         <section aria-label="Mapa" className="mt-6 sm:mt-7">

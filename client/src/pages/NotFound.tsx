@@ -20,7 +20,8 @@ export default function NotFound() {
             // Postal desde Praga con tormenta: el sitio donde uno se pierde.
             <div className="relative mx-auto w-[min(100%,24rem)] px-2 pb-8">
               <Print photo={PAISAJES.pragaTyn} tilt={3} ratio={3 / 4} priority />
-              <div className="absolute bottom-20 -left-6 sm:-left-20">
+              {/* En móvil, arriba de la postal: abajo la taparía el dock. */}
+              <div className="absolute -left-4 top-3 sm:-left-20 sm:bottom-20 sm:top-auto">
                 <Mascot name="21-error-404-perdido" size="lg" mobileSize="md" decorative={false} alt="La mascota de Memento Mundi, perdida" priority tilt={-6} />
               </div>
             </div>
