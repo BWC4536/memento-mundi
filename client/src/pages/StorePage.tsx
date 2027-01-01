@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { AnimatePresence } from "framer-motion";
 import { useLocation } from "wouter";
 import StickerScrollHero from "@/components/StickerScrollHero";
@@ -32,6 +32,21 @@ export default function StorePage() {
   const kitButton = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<HTMLElement | null>(null);
 
+  // Los objetos empiezan a caer mientras la intro se funde, para que el golpe se vea al abrirse la página.
+  // La intro solo avisa al final del todo (cuando además se para la rueda); su capa dice antes que se va.
+  const intro = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const layer = intro.current?.firstElementChild;
+    if (!layer) return;
+    let timer = 0;
+    const observer = new MutationObserver(() => {
+      if (!layer.classList.contains("opacity-0")) return;
+      observer.disconnect();
+      timer = window.setTimeout(() => setLanded(true), 120);
+    });
+    observer.observe(layer, { attributeFilter: ["class"] });
+    return () => { observer.disconnect(); window.clearTimeout(timer); };
+  }, []);
   const onIntroEnd = useCallback(() => setLanded(true), []);
   const land = useCallback((key: number) => setFlights((current) => current.filter((flight) => flight.key !== key)), []);
 
@@ -79,10 +94,10 @@ export default function StorePage() {
 
   return (
     <main className="store relative min-h-screen overflow-x-clip bg-cream pb-32">
-      <StickerScrollHero onFinished={onIntroEnd} />
+      <div ref={intro}><StickerScrollHero onFinished={onIntroEnd} /></div>
 
       <section aria-labelledby="store-title" className={`${INNER} pt-20 sm:pt-24`}>
-        <div className="store-hero">
+        <div className="store-hero" data-landed={(landed && !calm) || undefined}>
           <h1 id="store-title" className="store-hero-title"><span>Objetos para </span><span>volver.</span></h1>
           <div className="store-hero-text">
             <p>Pegatinas, llaveros e imanes para que cada viaje tenga su punto de partida.</p>
@@ -92,7 +107,7 @@ export default function StorePage() {
         </div>
       </section>
 
-      <div className={`${INNER} pt-16 sm:pt-24`}><SpinStage selected={object} onSelect={setObject} onShowPack={showPack} /></div>
+      <div className={`${INNER} pt-10 sm:pt-12`}><SpinStage selected={object} onSelect={setObject} onShowPack={showPack} /></div>
       <div className={`${INNER} pt-24 sm:pt-36`}><Packs onAdd={add} /></div>
       <div className={`${INNER} pt-24 sm:pt-36`}><HowItWorks /></div>
       <div className="pt-24 sm:pt-36"><WallPiece onAdd={add} /></div>
@@ -101,7 +116,7 @@ export default function StorePage() {
         <p className="border-t-2 border-ink pt-5 text-[1.0625rem] font-semibold">Memento Mundi. Objetos para recordar mejor.</p>
       </footer>
 
-      <KitButton ref={kitButton} count={arrived} total={kitTotal(kit)} open={open} onToggle={toggle} />
+      <KitButton ref={kitButton} count={arrived} shown={kit.length > 0} total={kitTotal(kit)} open={open} onToggle={toggle} />
       <AnimatePresence>
         {open && (
           <KitPanel

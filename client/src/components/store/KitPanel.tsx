@@ -1,26 +1,27 @@
-import { useEffect, useRef, type Ref } from "react";
+import { useEffect, useLayoutEffect, useRef, type Ref } from "react";
 import { AnimatePresence, motion, useAnimate } from "framer-motion";
 import { Minus, Plus, ShoppingBag, X } from "lucide-react";
 import { euros, PACKS, packSrc, type PackId } from "./catalog";
 import { kitCount, kitTotal, packCountLabel, type Kit } from "./kit";
+import RollingNumber from "./RollingNumber";
 import { useCalm } from "./useCalm";
 
-/** Botón flotante del kit: aparece con el primer pack y da un salto cuando le llega otro. */
-export function KitButton({ ref, count, total, open, onToggle }: { ref: Ref<HTMLButtonElement>; count: number; total: number; open: boolean; onToggle: () => void }) {
+/** Botón flotante del kit: asoma con el primer pack y da un salto cuando le caen los objetos. */
+export function KitButton({ ref, count, shown, total, open, onToggle }: { ref: Ref<HTMLButtonElement>; count: number; shown: boolean; total: number; open: boolean; onToggle: () => void }) {
   const calm = useCalm();
   const [bump, animateBump] = useAnimate<HTMLDivElement>();
   const before = useRef(count);
   useEffect(() => {
-    if (count > before.current && !calm) animateBump(bump.current, { scale: [1.14, 1], rotate: [-3, 0] }, { type: "spring", stiffness: 480, damping: 14 });
+    if (count > before.current && !calm) animateBump(bump.current, { scale: [1, 0.93, 1.1, 1], rotate: [0, 0, -3, 0] }, { duration: 0.42, times: [0, 0.22, 0.55, 1], ease: "easeOut" });
     before.current = count;
   }, [count, calm, bump, animateBump]);
   return (
     <div className="store-kit-button">
       <div ref={bump}>
-        <button ref={ref} type="button" aria-expanded={open} aria-controls="store-kit" aria-hidden={!count || undefined} tabIndex={count ? 0 : -1} data-empty={!count || undefined} onClick={onToggle}>
+        <button ref={ref} type="button" aria-expanded={open} aria-controls="store-kit" aria-hidden={!shown || undefined} tabIndex={shown ? 0 : -1} data-empty={!shown || undefined} onClick={onToggle}>
           <ShoppingBag size={21} strokeWidth={2.4} aria-hidden />
-          <span>Tu kit</span>
-          <b aria-label={packCountLabel(count)}>{count}</b>
+          <span className="store-kit-label">Tu kit</span>
+          <b><RollingNumber value={count} /></b>
           <span className="sr-only">, {euros(total)}</span>
         </button>
       </div>
@@ -56,6 +57,15 @@ export default function KitPanel({ kit, onAdd, onRemove, onClose, onContinue, is
     return () => document.removeEventListener("keydown", onKey, true);
   }, []);
 
+  // El panel crece con el kit pero no encoge: así, al quitar una línea, nada se mueve bajo el dedo.
+  const tallest = useRef(0);
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!panel || panel.offsetHeight <= tallest.current) return;
+    tallest.current = panel.offsetHeight;
+    panel.style.setProperty("--tallest", `${tallest.current}px`);
+  }, [kit]);
+
   const remove = (id: PackId, isLast: boolean) => {
     onRemove(id);
     // El botón pulsado desaparece con su línea: el foco se queda en el panel.
@@ -83,17 +93,17 @@ export default function KitPanel({ kit, onAdd, onRemove, onClose, onContinue, is
       {kit.length ? (
         <>
           <ul className="store-kit-list">
-            <AnimatePresence initial={false}>
+            <AnimatePresence initial={false} mode="popLayout">
               {kit.map(({ id, quantity }) => {
                 const pack = PACKS[id];
                 return (
-                  <motion.li key={id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: { duration: 0 } }} transition={{ duration: calm ? 0 : 0.22 }}>
+                  <motion.li key={id} layout="position" initial={{ opacity: 0, x: 28 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 28, transition: { duration: 0.16 } }} transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}>
                     <img src={packSrc(id)} alt="" width={1400} height={1120} decoding="async" draggable={false} />
                     <p className="store-kit-name">{pack.name}</p>
-                    <p className="store-kit-price">{euros(pack.price * quantity)}</p>
+                    <p className="store-kit-price"><RollingNumber value={pack.price * quantity} unit=" €" /></p>
                     <div className="store-kit-quantity">
                       <button type="button" onClick={() => remove(id, quantity === 1)} aria-label={quantity === 1 ? `Quitar ${pack.name} del kit` : `Quitar un ${pack.name}`} className="store-round"><Minus size={18} aria-hidden /></button>
-                      <span aria-label={`Cantidad: ${quantity}`}>{quantity}</span>
+                      <span className="store-kit-count"><span className="sr-only">Cantidad: </span><RollingNumber value={quantity} /></span>
                       <button type="button" onClick={() => onAdd(id)} aria-label={`Añadir otro ${pack.name}`} className="store-round"><Plus size={18} aria-hidden /></button>
                     </div>
                   </motion.li>
@@ -104,7 +114,7 @@ export default function KitPanel({ kit, onAdd, onRemove, onClose, onContinue, is
           <div className="border-t-2 border-ink pt-3">
             <p className="flex items-baseline justify-between gap-3 text-[1.2rem] font-bold">
               <span>Total orientativo</span>
-              <span className="font-brand text-[2.1rem] leading-none" data-kit-total>{euros(kitTotal(kit))}</span>
+              <span className="font-brand text-[2.1rem] leading-none" data-kit-total={kitTotal(kit)}><RollingNumber value={kitTotal(kit)} unit=" €" /></span>
             </p>
             <p className="mt-1 text-[1.0625rem] font-medium leading-snug">Envío incluido. Todavía no se puede pagar desde la web.</p>
             <button type="button" onClick={onContinue} className="store-button mt-4 w-full">{isAuthenticated ? "Ir a mis scrapbooks" : "Entrar para comprar"}</button>

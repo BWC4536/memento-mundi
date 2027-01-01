@@ -1,24 +1,31 @@
 import { useRef, useState, type CSSProperties } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import PaisajePhoto from "@/components/home/PaisajePhoto";
-import { PAISAJES } from "@/lib/paisajes";
+import { PAISAJES, paisajeSrc } from "@/lib/paisajes";
 import { euros, PACKS } from "./catalog";
+import AddButton from "./AddButton";
 import type { AddPack } from "./Packs";
 import Says from "./Says";
-import { useCalm } from "./useCalm";
+
 
 /** Hueco del cuadro dentro de `pared.webp`, en porcentaje (copia de /tienda/pared.json; una prueba vigila que coincidan). */
 export const WALL_OPENING = { x: 50.9, y: 20.721, w: 17.485, h: 37.302 };
 
 const CITIES = [PAISAJES.pragaPuente, PAISAJES.rialto, PAISAJES.budapest, PAISAJES.viena, PAISAJES.londres, PAISAJES.bratislavaIglesia] as const;
 
+/** Las fotos pasan por el hueco como en un visor: la nueva empuja a la anterior, en el sentido de la lista. */
+const slide = {
+  enter: (way: number) => ({ y: `${way * 101}%` }),
+  rest: { y: "0%" },
+  leave: (way: number) => ({ y: `${way * -101}%` }),
+};
+
 /** «La pieza que fue»: se toca una ciudad y su foto entra en el cuadro. */
 export default function WallPiece({ onAdd }: { onAdd: AddPack }) {
-  const calm = useCalm();
-  const [city, setCity] = useState({ now: 0, before: 0 });
+  const [city, setCity] = useState({ now: 0, way: 1 });
   const opening = useRef<HTMLDivElement>(null);
   const photo = CITIES[city.now];
-  const pick = (index: number) => setCity((current) => (current.now === index ? current : { now: index, before: current.now }));
+  const pick = (index: number) => setCity((current) => (current.now === index ? current : { now: index, way: index > current.now ? 1 : -1 }));
 
   return (
     <section aria-labelledby="pared-title" className="store-wall">
@@ -26,10 +33,12 @@ export default function WallPiece({ onAdd }: { onAdd: AddPack }) {
         <div className="store-wall-scene" style={{ "--ox": WALL_OPENING.x, "--oy": WALL_OPENING.y, "--ow": WALL_OPENING.w, "--oh": WALL_OPENING.h } as CSSProperties}>
           <img src="/tienda/pared.webp" alt="Cuadro colgado en la pared, sobre una mesa con un jarrón y una bola de Navidad" width={2000} height={1250} loading="lazy" decoding="async" draggable={false} className="store-wall-photo" />
           <div ref={opening} className="store-wall-opening">
-            <PaisajePhoto photo={CITIES[city.before]} sizes="(min-width: 768px) 30vw, 60vw" decorative className="absolute inset-0" />
-            <motion.div key={photo.slug} className="absolute inset-0" initial={{ y: calm || city.now === city.before ? 0 : "-101%" }} animate={{ y: 0 }} transition={{ duration: calm ? 0 : 0.6, ease: [0.22, 1, 0.36, 1] }}>
-              <PaisajePhoto photo={photo} sizes="(min-width: 768px) 30vw, 60vw" />
-            </motion.div>
+            <AnimatePresence initial={false} custom={city.way}>
+              {/* De fondo, la versión pequeña (la misma de la miniatura): si la grande tarda, no entra un hueco vacío. */}
+              <motion.div key={photo.slug} className="store-wall-print" custom={city.way} variants={slide} initial="enter" animate="rest" exit="leave" transition={{ duration: 0.6, ease: [0.32, 0.72, 0, 1] }} style={{ backgroundImage: `url(${paisajeSrc(photo)})`, backgroundPosition: photo.focus }}>
+                <PaisajePhoto photo={photo} sizes="(min-width: 768px) 20vw, 50vw" />
+              </motion.div>
+            </AnimatePresence>
           </div>
         </div>
         <div className="store-wall-cities" role="group" aria-label="Ciudad del cuadro">
@@ -48,7 +57,7 @@ export default function WallPiece({ onAdd }: { onAdd: AddPack }) {
           <p className="text-[1.2rem] font-semibold leading-snug">El cuadro convierte la pieza de la ciudad que visitaste en un objeto tangible con historia.</p>
           <Says character="arturo" className="mt-7">El cuadro con la pieza de la ciudad que fue es mi rincón favorito de casa.</Says>
           <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
-            <button type="button" className="store-button" aria-label={`Añadir ${PACKS.wall.name} al kit`} onClick={(event) => onAdd("wall", opening.current, event)}>Añadir al kit</button>
+            <AddButton name={PACKS.wall.name} onAdd={(event) => onAdd("wall", opening.current, event)} />
             <p className="text-[1.2rem] font-bold lining-nums">{PACKS.wall.name}, {euros(PACKS.wall.price)}</p>
           </div>
         </div>

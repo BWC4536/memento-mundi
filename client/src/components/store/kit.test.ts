@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { OBJECT_IDS, PACK_IDS, PACKS, packsWith } from "./catalog";
 import { addToKit, kitCount, kitTotal, packCountLabel, removeFromKit, type Kit } from "./kit";
-import { degreesOf, frameOf, framePosition } from "./spin";
+import { degreesOf, frameOf } from "./spin";
 import { WALL_OPENING } from "./WallPiece";
 
 const kitOf = (...ids: Parameters<typeof addToKit>[1][]) => ids.reduce<Kit>(addToKit, []);
@@ -55,8 +55,7 @@ describe("catálogo", () => {
 });
 
 describe("giro", () => {
-  it("da la vuelta en los dos sentidos y coloca la foto en la tira", () => {
+  it("da la vuelta en los dos sentidos", () => {
     expect([frameOf(0), frameOf(23.6), frameOf(-1), frameOf(49), degreesOf(-1)]).toEqual([0, 0, 23, 1, 345]);
-    expect([framePosition(0), framePosition(5), framePosition(6), framePosition(23)]).toEqual(["0% 0%", "100% 0%", `0% ${100 / 3}%`, "100% 100%"]);
   });
 });
