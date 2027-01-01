@@ -16,7 +16,7 @@ function StatusScreen({ mascot, title, children, busy = false }: { mascot: Masco
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-cream px-6 text-center" aria-busy={busy}>
       <Mascot name={mascot} size="md" mobileSize="sm" decorative={false} alt={title} />
-      <h1 className="max-w-xl font-display ![font-size:clamp(1.75rem,5vw,2.5rem)] !leading-[1.1]">{title}</h1>
+      <p className="font-display text-3xl">{title}</p>
       {children}
     </main>
   );
@@ -35,10 +35,6 @@ export default function ScrapbookEditorPage({ id }: { id: string }) {
   const syncState = useSyncState(sync, id);
   // Hasta saber quién es no se abre nada: sus borradores están a su nombre.
   const found = !!scrapbook && !auth.loading;
-  const title = scrapbook?.title;
-  useEffect(() => {
-    document.title = `${title ?? "Scrapbook"} · Memento Mundi`;
-  }, [title]);
   const [result, setResult] = useState<{ sync: CompositionSync; id: string; opened: OpenedComposition | "error" } | null>(null);
   // Lo abierto con otra identidad o de otro álbum no vale ni un instante.
   const opened = result && result.sync === sync && result.id === id ? result.opened : null;
@@ -93,8 +89,8 @@ export default function ScrapbookEditorPage({ id }: { id: string }) {
 
   if (!auth.isAuthenticated) {
     return (
-      <StatusScreen mascot="12-scrapbook-album" title="Entra para abrir tu cuaderno">
-        <button type="button" onClick={auth.openLogin} className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-ink bg-orange px-4 text-base font-bold shadow-hard-sm">
+      <StatusScreen mascot="12-scrapbook-album" title="Entra para abrir tu cuaderno.">
+        <button type="button" onClick={auth.openLogin} className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-ink bg-orange px-4 text-sm font-black shadow-hard-sm">
           <LogIn size={16} /> Entrar
         </button>
       </StatusScreen>
@@ -103,10 +99,10 @@ export default function ScrapbookEditorPage({ id }: { id: string }) {
 
   if (!scrapbook && library.error) {
     return (
-      <StatusScreen mascot="24-offline-sin-wifi" title="No se pudieron cargar tus scrapbooks">
-        <p className="reading !max-w-sm">{library.error}</p>
+      <StatusScreen mascot="24-offline-sin-wifi" title="No se pudieron cargar tus scrapbooks.">
+        <p className="max-w-sm text-sm font-semibold text-ink/60">{library.error}</p>
         <PendingCopyNote sync={sync} id={id} />
-        <button type="button" onClick={() => void library.reload()} className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-ink bg-orange px-4 text-base font-bold shadow-hard-sm">
+        <button type="button" onClick={() => void library.reload()} className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-ink bg-orange px-4 text-sm font-black shadow-hard-sm">
           <RotateCcw size={16} /> Reintentar
         </button>
       </StatusScreen>
@@ -115,9 +111,9 @@ export default function ScrapbookEditorPage({ id }: { id: string }) {
 
   if (!scrapbook) {
     return (
-      <StatusScreen mascot="17-buscar" title="No encontramos este scrapbook">
-        <p className="reading !max-w-sm">Puede que se haya borrado o que no tengas acceso.</p>
-        <button type="button" onClick={() => setLocation("/")} className="min-h-11 rounded-xl border-2 border-ink bg-white/70 px-4 text-base font-bold">
+      <StatusScreen mascot="17-buscar" title="No encontramos este scrapbook.">
+        <p className="max-w-sm text-sm font-semibold text-ink/60">Puede que se haya borrado o que no tengas acceso.</p>
+        <button type="button" onClick={() => setLocation("/")} className="min-h-11 rounded-xl border-2 border-ink bg-white/70 px-4 text-sm font-black">
           Ver mis scrapbooks
         </button>
       </StatusScreen>
@@ -128,10 +124,10 @@ export default function ScrapbookEditorPage({ id }: { id: string }) {
     return opened === "error" ? (
       <StatusScreen mascot="24-offline-sin-wifi" title={`No se pudo abrir “${scrapbook.title}”.`}>
         <div className="flex gap-2">
-          <button type="button" onClick={() => setAttempt((value) => value + 1)} className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-ink bg-orange px-4 text-base font-bold shadow-hard-sm">
+          <button type="button" onClick={() => setAttempt((value) => value + 1)} className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-ink bg-orange px-4 text-sm font-black shadow-hard-sm">
             <RotateCcw size={16} /> Reintentar
           </button>
-          <button type="button" onClick={backToPreview} className="min-h-11 rounded-xl border-2 border-ink bg-white/70 px-4 text-base font-bold">
+          <button type="button" onClick={backToPreview} className="min-h-11 rounded-xl border-2 border-ink bg-white/70 px-4 text-sm font-black">
             Volver
           </button>
         </div>

@@ -35,7 +35,6 @@
   --color-cream: #eae7da;
   --color-ink: #0b2130;
   --color-orange: #fa9223;
-  --color-teal: #0A7186;
   --color-card: var(--card);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -49,10 +48,6 @@
 
 * { box-sizing: border-box; font-synthesis: none; }
 html { scroll-behavior: smooth; }
-/* Lo que recibe el foco no puede quedar detrás del dock; con el aviso de cookies abierto, ni detrás del aviso (--cookie-space). */
-html { scroll-padding-bottom: var(--cookie-space, calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.75rem)); }
-@media (min-width: 640px) { html { scroll-padding-bottom: var(--cookie-space, calc(max(1.25rem, env(safe-area-inset-bottom)) + 4.75rem)); } }
-body { padding-bottom: var(--cookie-space, 0px); }
 html, body { overflow-x: clip; }
 body { margin: 0; min-width: 320px; background: var(--background); color: var(--foreground); font-family: "Cormorant Garamond", Georgia, serif; font-weight: 500; font-synthesis: none; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 h1, h2, h3, h4, h5, h6 { font-family: "Brasika Display - Trial", "Briska", "Cormorant Garamond", Georgia, serif !important; font-weight: 400 !important; font-synthesis: none !important; overflow-wrap: anywhere; }
@@ -80,12 +75,7 @@ button, a, nav, header, label, summary, [role="button"], [role="tab"], [role="me
 input, textarea, select, [contenteditable]:not([contenteditable="false"]) {
   -webkit-touch-callout: default; -webkit-user-select: text; user-select: text;
 }
-/* Foco: contorno en tinta (el naranja sobre crema no llega a 3:1) y crema sobre fondos oscuros. Cada fondo dice cuál toca. */
-:where([class~="bg-ink"], [class~="bg-ink/90"], [class~="bg-ink/80"], [class~="bg-ink/70"], [class~="bg-teal"]):not(button, a) { --focus: #eae7da; }
-:where([class~="bg-cream"], [class~="bg-card"], [class~="bg-white"], [class~="bg-white/70"], [class~="bg-orange"], [class~="bg-[#FFFDF6]"], [class~="bg-[#EAE7DA]"], [class~="bg-[#d8e2dc]"], [class~="bg-[#f2c5a0]"], [class~="bg-[#e7d8c2]"]):not(button, a) { --focus: #0b2130; }
-button:focus-visible, a:focus-visible { outline: 3px solid var(--focus, #0b2130); outline-offset: 3px; }
-/* El contenido recibe el foco por programa (al cerrar el aviso de cookies): sin cerco. */
-main:focus { outline: none; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
 .sticker-button { position: relative; overflow: hidden; }
 .sticker-button::after { content: ""; position: absolute; right: -2px; top: -2px; width: 18px; height: 18px; background: var(--background); border-left: 2px solid var(--foreground); border-bottom: 2px solid var(--foreground); transform: translate(9px, -9px) rotate(45deg); transition: transform .18s cubic-bezier(.23,1,.32,1); }
 .sticker-button:hover::after { transform: translate(2px, -2px) rotate(45deg); }
@@ -96,16 +86,16 @@ main:focus { outline: none; }
 .atlas-map .atlas-pin { background: transparent; border: 0; }
 .atlas-map .leaflet-control-attribution { background: rgba(234,231,218,.9); color: #0B2130; font-size: 10px; font-weight: 700; border-top-left-radius: 8px; padding: 2px 8px; }
 .atlas-map .leaflet-control-attribution a { color: #0B2130; text-decoration: underline; }
-.atlas-map .leaflet-marker-icon:focus-visible button { outline: 3px solid #0B2130; outline-offset: 4px; }
+.atlas-map .leaflet-marker-icon:focus-visible button { outline: 3px solid #FA9223; outline-offset: 4px; }
 /* Mascota: tamaño fijo por breakpoint, sin sombras ni brillos (acabado mate de pegatina). */
 .mascot-img { width: var(--mascot-size-mobile); }
 @media (min-width: 640px) { .mascot-img { width: var(--mascot-size); } }
 .dock-item { transition: transform .16s cubic-bezier(.23,1,.32,1), background-color .16s ease; }
 .dock-item:active { transform: scale(.94); }
-.editor-tool { display: flex; width: 100%; flex-direction: column; align-items: center; gap: 5px; border: 2px solid transparent; border-radius: 14px; padding: 9px 3px; color: rgba(234,231,218,.8); font-size: 14px; font-weight: 700; line-height: 1; transition: all .16s cubic-bezier(.23,1,.32,1); }
+.editor-tool { display: flex; width: 100%; flex-direction: column; align-items: center; gap: 5px; border: 2px solid transparent; border-radius: 14px; padding: 9px 3px; color: rgba(234,231,218,.65); font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; transition: all .16s cubic-bezier(.23,1,.32,1); }
 .editor-tool:hover, .editor-tool.active { border-color: #EAE7DA; background: #FA9223; color: #0B2130; transform: translateY(-2px); }
-.editor-label { margin-bottom: 10px; color: #FA9223; font-size: 15px; font-weight: 700; line-height: 1.2; }
-.editor-action { display: flex; align-items: center; justify-content: center; gap: 5px; border: 2px solid rgba(234,231,218,.2); border-radius: 10px; padding: 9px 4px; color: rgba(234,231,218,.8); font-size: 14px; font-weight: 700; transition: all .16s ease; }
+.editor-label { margin-bottom: 10px; color: #FA9223; font-size: 10px; font-weight: 900; letter-spacing: .16em; text-transform: uppercase; }
+.editor-action { display: flex; align-items: center; justify-content: center; gap: 5px; border: 2px solid rgba(234,231,218,.2); border-radius: 10px; padding: 9px 4px; color: rgba(234,231,218,.8); font-size: 10px; font-weight: 900; transition: all .16s ease; }
 .mm-range { -webkit-appearance: none; appearance: none; height: 28px; background: transparent; accent-color: #FA9223; cursor: pointer; touch-action: pan-y; }
 .mm-range::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: rgba(234,231,218,.25); }
 .mm-range::-moz-range-track { height: 6px; border-radius: 999px; background: rgba(234,231,218,.25); }
@@ -120,16 +110,5 @@ html.reduce-motion, html.reduce-motion *, html.reduce-motion *::before, html.red
 
 @media (prefers-reduced-motion: reduce) {
   .sticker-scroll-layer { transition: none !important; }
-}
-
-/* Texto corrido (legales, descripciones, entradillas). En capa, para que las utilidades puedan ajustarlo. */
-@layer components {
-  .reading { max-width: 38rem; font-size: 1.1875rem; line-height: 1.5; font-weight: 500; font-variant-numeric: lining-nums; text-wrap: pretty; }
-  .reading > * + * { margin-top: 1em; }
-  .reading :where(ul) { list-style: disc; padding-left: 1.25em; }
-  .reading :where(ol) { list-style: decimal; padding-left: 1.25em; }
-  .reading :where(li + li) { margin-top: .4em; }
-  .reading :where(strong) { font-weight: 700; }
-  .reading :where(p a, li a) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 }
 

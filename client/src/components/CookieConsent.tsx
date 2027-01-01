@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Cookie } from "lucide-react";
 import { Link } from "wouter";
-import ActionButton from "@/components/ui/ActionButton";
 import BrandDialog from "@/components/ui/BrandDialog";
 import BrandSwitch from "@/components/ui/BrandSwitch";
 import {
@@ -17,12 +17,6 @@ import { useIsImmersive } from "@/lib/immersive";
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
 
-function focusContent() {
-  const main = document.querySelector("main");
-  main?.setAttribute("tabindex", "-1");
-  main?.focus({ preventScroll: true });
-}
-
 /** Aviso de cookies (primera visita) y panel de preferencias (se abre desde cualquier sitio). */
 export default function CookieConsent() {
   const decision = useCookieConsent();
@@ -35,24 +29,6 @@ export default function CookieConsent() {
     if (open) setChoice({ analytics: decision?.analytics ?? false, marketing: decision?.marketing ?? false });
   }, [open, decision]);
 
-  // «Configurar» desaparece con el aviso: al cerrar el panel se devuelve el foco al botón nuevo.
-  const banner = useRef<HTMLElement>(null);
-  const fromBanner = useRef(false);
-  useEffect(() => {
-    if (open || !fromBanner.current) return;
-    fromBanner.current = false;
-    // Si ya se ha elegido, el aviso no vuelve: el foco pasa al contenido.
-    const timer = window.setTimeout(() => (consent.store.get() ? focusContent() : banner.current?.querySelector<HTMLButtonElement>("[data-configurar]")?.focus()), 60);
-    return () => window.clearTimeout(timer);
-  }, [open]);
-
-  /** Rechazar o Aceptar con teclado: el botón se va con el aviso y el foco no puede quedarse en la nada. */
-  const decide = (action: () => void) => () => {
-    const hadKeyboardFocus = !!document.activeElement?.matches(":focus-visible");
-    action();
-    if (hadKeyboardFocus) focusContent();
-  };
-
   const save = (next: ConsentChoice) => {
     consent.decide(next);
     closeCookiePreferences();
@@ -60,30 +36,12 @@ export default function CookieConsent() {
 
   const showBanner = !decision && !open && !immersive;
 
-  // Mientras el aviso está a la vista, la página reserva su hueco: se puede bajar por encima de él y lo enfocado no queda detrás.
-  useEffect(() => {
-    const element = banner.current;
-    if (!showBanner || !element) return;
-    const root = document.documentElement;
-    const reserve = () => root.style.setProperty("--cookie-space", `${Math.ceil(element.offsetHeight + parseFloat(getComputedStyle(element).bottom || "0"))}px`);
-    reserve();
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(reserve) : null;
-    observer?.observe(element);
-    window.addEventListener("resize", reserve);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", reserve);
-      root.style.removeProperty("--cookie-space");
-    };
-  }, [showBanner]);
-
   return (
     <>
       <AnimatePresence>
         {showBanner ? (
           <motion.section
             key="cookie-banner"
-            ref={banner}
             role="region"
             aria-label="Aviso de cookies"
             initial={{ y: 30, opacity: 0 }}
@@ -91,22 +49,30 @@ export default function CookieConsent() {
             exit={{ y: 20, opacity: 0 }}
             className="fixed inset-x-3 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.25rem)] z-[85] mx-auto max-w-xl rounded-[1.5rem] border-2 border-ink bg-cream p-4 text-ink shadow-hard sm:bottom-28 sm:p-5"
           >
-            <p className="text-[1.0625rem] font-semibold leading-snug">
-              <strong className="font-bold">Solo usamos lo necesario.</strong> Guardamos tu sesión y tus borradores en este navegador. No usamos analítica ni publicidad; si algún día lo hacemos, será solo con tu permiso.{" "}
-              <Link href="/cookies" className="font-bold underline underline-offset-2">
-                Política de cookies
-              </Link>
-            </p>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:items-center sm:justify-end">
-              <button type="button" data-configurar onClick={() => { fromBanner.current = true; openCookiePreferences(); }} className="col-span-2 min-h-11 rounded-md px-1 text-[1.0625rem] font-bold underline decoration-2 underline-offset-4 focus-visible:!outline-ink sm:col-span-1 sm:mr-auto">
+            <div className="flex items-start gap-3">
+              <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-orange min-[400px]:flex">
+                <Cookie size={18} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-base font-black leading-tight">Solo usamos lo necesario.</p>
+                <p className="mt-1 text-sm font-medium leading-snug text-ink/65">
+                  Guardamos tu sesión y tus borradores en este navegador. No usamos analítica ni publicidad; si algún día lo hacemos, será solo con tu permiso.{" "}
+                  <Link href="/cookies" className="font-black underline underline-offset-2">
+                    Política de cookies
+                  </Link>
+                </p>
+              </div>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:items-center sm:justify-end">
+              <button type="button" onClick={openCookiePreferences} className="col-span-2 min-h-11 rounded-xl px-3 text-sm font-black underline underline-offset-2 sm:col-span-1 sm:mr-auto">
                 Configurar
               </button>
-              <ActionButton variant="secondary" onClick={decide(consent.rejectAll)} className="!px-4">
+              <button type="button" onClick={consent.rejectAll} className="min-h-11 rounded-xl border-2 border-ink bg-white/70 px-4 text-sm font-black">
                 Rechazar
-              </ActionButton>
-              <ActionButton variant="secondary" onClick={decide(consent.acceptAll)} className="!px-4">
+              </button>
+              <button type="button" onClick={consent.acceptAll} className="min-h-11 rounded-xl border-2 border-ink bg-white/70 px-4 text-sm font-black">
                 Aceptar
-              </ActionButton>
+              </button>
             </div>
           </motion.section>
         ) : null}
@@ -118,12 +84,12 @@ export default function CookieConsent() {
         size="lg"
         title="Preferencias de cookies"
         description={
-          <p className="text-[1.0625rem] text-ink">
+          <>
             Elige qué permites. Puedes cambiarlo cuando quieras desde Perfil › Legal.{" "}
-            <Link href="/cookies" onClick={closeCookiePreferences} className="font-bold underline underline-offset-2">
+            <Link href="/cookies" onClick={closeCookiePreferences} className="font-black text-ink underline underline-offset-2">
               Ver política
             </Link>
-          </p>
+          </>
         }
       >
         <div className="mt-4 divide-y-2 divide-ink/10 border-y-2 border-ink/10">
@@ -141,17 +107,17 @@ export default function CookieConsent() {
             ),
           )}
         </div>
-        {decision ? <p className="mt-3 text-[0.9375rem] font-semibold text-ink/75">Última elección: {formatDate(decision.decidedAt)}.</p> : null}
-        <div className="mt-4 grid gap-2 sm:grid-cols-3">
-          <ActionButton variant="secondary" onClick={() => save({ analytics: false, marketing: false })} className="!px-3">
+        {decision ? <p className="mt-3 text-xs font-bold text-ink/50">Última elección: {formatDate(decision.decidedAt)}.</p> : null}
+        <div className="mt-5 grid gap-2 sm:grid-cols-3">
+          <button type="button" onClick={() => save({ analytics: false, marketing: false })} className="min-h-12 rounded-xl border-2 border-ink bg-white/70 px-4 text-sm font-black">
             Rechazar todas
-          </ActionButton>
-          <ActionButton variant="secondary" onClick={() => save({ analytics: true, marketing: true })} className="!px-3">
+          </button>
+          <button type="button" onClick={() => save({ analytics: true, marketing: true })} className="min-h-12 rounded-xl border-2 border-ink bg-white/70 px-4 text-sm font-black">
             Aceptar todas
-          </ActionButton>
-          <ActionButton onClick={() => save(choice)} className="!px-3">
+          </button>
+          <button type="button" onClick={() => save(choice)} className="min-h-12 rounded-xl border-2 border-ink bg-orange px-4 text-sm font-black shadow-hard-sm">
             Guardar elección
-          </ActionButton>
+          </button>
         </div>
       </BrandDialog>
     </>

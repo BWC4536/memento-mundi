@@ -71,55 +71,55 @@ export default function CommentsSheet({ post, meId, onClose, onOpenProfile }: Pr
   return (
     <Sheet label="Comentarios" onClose={onClose} width="md" layer="top" bleed>
       <div className="flex min-h-[60dvh] flex-col">
-        <div className="sticky top-0 z-10 border-b-2 border-ink bg-cream px-5 pb-3 pt-6">
-          <h2 className="font-display text-teal ![font-size:1.9rem]">Comentarios</h2>
+        <div className="sticky top-0 z-10 border-b-2 border-ink bg-cream px-5 pb-3 pt-6 text-center">
+          <p className="font-display text-2xl font-black">Comentarios</p>
         </div>
 
         <div className="flex-1 space-y-4 px-5 py-4">
           {post.caption ? (
             <div className="flex gap-3 border-b-2 border-ink/10 pb-4">
-              <SocialAvatar author={post.author} size={44} />
-              <p className="min-w-0 flex-1 whitespace-pre-line break-words text-lg leading-snug">
-                <button type="button" onClick={() => onOpenProfile(post.author.id)} className="mr-1.5 font-bold hover:underline">
+              <SocialAvatar author={post.author} size={34} />
+              <p className="min-w-0 flex-1 whitespace-pre-line break-words text-sm leading-snug">
+                <button type="button" onClick={() => onOpenProfile(post.author.id)} className="mr-1.5 font-black hover:underline">
                   {authorName(post.author)}
                 </button>
                 <Caption text={post.caption} />
-                <span className="mt-1 block text-base text-ink/75 lining-nums">{timeAgoShort(post.created_at)}</span>
+                <span className="mt-1 block text-[11px] font-bold text-ink/45">{timeAgoShort(post.created_at)}</span>
               </p>
             </div>
           ) : null}
 
-          {error ? <p className="rounded-xl bg-[#f2c5a0] p-4 text-[1.0625rem] font-semibold">{error}</p> : null}
+          {error ? <p className="rounded-2xl border-2 border-ink bg-[#f2c5a0] p-3 text-sm font-bold">{error}</p> : null}
           {!comments && !error ? (
             <div className="flex justify-center py-10" aria-busy="true">
-              <Loader2 className="animate-spin text-ink/70" size={24} aria-label="Cargando comentarios" />
+              <Loader2 className="animate-spin text-ink/40" size={24} aria-label="Cargando comentarios" />
             </div>
           ) : null}
           {comments?.length === 0 ? (
-            <div className="py-6">
-              <p className="font-display text-2xl !leading-[1.12]">Aún no hay comentarios</p>
-              <p className="mt-2 text-lg">Escribe el primero aquí abajo.</p>
+            <div className="py-10 text-center">
+              <p className="font-display text-2xl font-black">Aún no hay comentarios.</p>
+              <p className="mt-1 text-sm font-semibold text-ink/55">Empieza la conversación.</p>
             </div>
           ) : null}
           {comments?.map((comment) => {
             const canDelete = comment.author?.id === meId || postIsMine;
             return (
-              <div key={comment.id} className="flex gap-3">
+              <div key={comment.id} className="group flex gap-3">
                 <button type="button" onClick={() => comment.author && onOpenProfile(comment.author.id)} aria-label={`Ver perfil de ${authorName(comment.author)}`}>
-                  <SocialAvatar author={comment.author} size={44} />
+                  <SocialAvatar author={comment.author} size={34} />
                 </button>
                 <div className="min-w-0 flex-1">
-                  <p className="break-words text-lg leading-snug">
-                    <button type="button" onClick={() => comment.author && onOpenProfile(comment.author.id)} className="mr-1.5 font-bold hover:underline">
+                  <p className="break-words text-sm leading-snug">
+                    <button type="button" onClick={() => comment.author && onOpenProfile(comment.author.id)} className="mr-1.5 font-black hover:underline">
                       {comment.author ? authorName(comment.author) : "Cuenta privada"}
                     </button>
                     <Caption text={comment.body} />
                   </p>
-                  <p className="mt-1 text-base text-ink/75 lining-nums">{timeAgoShort(comment.created_at)}</p>
+                  <p className="mt-1 text-[11px] font-bold text-ink/45">{timeAgoShort(comment.created_at)}</p>
                 </div>
                 {canDelete ? (
-                  <button type="button" onClick={() => void remove(comment)} aria-label="Borrar comentario" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink/75 transition-colors hover:bg-[#f2c5a0] hover:text-ink focus-visible:!outline-ink">
-                    <Trash2 size={18} />
+                  <button type="button" onClick={() => void remove(comment)} aria-label="Borrar comentario" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink/40 opacity-100 transition-opacity hover:bg-[#f2c5a0] hover:text-[#b44728] sm:opacity-0 sm:group-hover:opacity-100">
+                    <Trash2 size={14} />
                   </button>
                 ) : null}
               </div>
@@ -131,7 +131,7 @@ export default function CommentsSheet({ post, meId, onClose, onOpenProfile }: Pr
         <div className="sticky bottom-0 border-t-2 border-ink bg-cream px-4 pb-[max(0.9rem,env(safe-area-inset-bottom))] pt-3">
           <div className="mb-2.5 flex justify-between gap-1 overflow-x-auto [scrollbar-width:none]">
             {QUICK_REACTIONS.map((emoji) => (
-              <button key={emoji} type="button" disabled={sending} onClick={() => void send(emoji)} aria-label={`Comentar ${emoji}`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-2xl transition-colors hover:bg-orange focus-visible:!outline-ink disabled:opacity-50">
+              <button key={emoji} type="button" disabled={sending} onClick={() => void send(emoji)} aria-label={`Comentar ${emoji}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xl transition-transform hover:scale-125 disabled:opacity-50">
                 {emoji}
               </button>
             ))}
@@ -149,10 +149,10 @@ export default function CommentsSheet({ post, meId, onClose, onOpenProfile }: Pr
               onChange={(event) => setDraft(event.target.value.slice(0, 1000))}
               placeholder="Añade un comentario…"
               aria-label="Escribe un comentario"
-              className="min-h-11 min-w-0 flex-1 rounded-xl border-2 border-ink bg-white px-4 text-lg placeholder:text-ink/70 outline-none focus:ring-4 focus:ring-orange"
+              className="min-h-11 flex-1 rounded-full border-2 border-ink bg-white/70 px-4 text-sm font-semibold outline-none focus:ring-4 focus:ring-orange/40"
             />
-            <button type="submit" disabled={!draft.trim() || sending} aria-label="Publicar comentario" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-orange focus-visible:!outline-ink disabled:border-ink/50 disabled:bg-transparent disabled:text-ink/65">
-              {sending ? <Loader2 size={20} className="animate-spin" /> : <SendHorizontal size={20} />}
+            <button type="submit" disabled={!draft.trim() || sending} aria-label="Publicar comentario" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-orange shadow-hard-sm transition-transform hover:-translate-y-0.5 disabled:opacity-40 disabled:shadow-none">
+              {sending ? <Loader2 size={17} className="animate-spin" /> : <SendHorizontal size={17} />}
             </button>
           </form>
         </div>

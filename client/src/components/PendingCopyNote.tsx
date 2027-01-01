@@ -14,5 +14,5 @@ export default function PendingCopyNote({ sync, id }: { sync: CompositionSync; i
       ignore = true;
     };
   }, [id, sync]);
-  return safe ? <p className="max-w-sm text-base font-bold leading-snug">Lo que tenías pendiente está a salvo en este dispositivo. Lo verás en cuanto vuelva la conexión.</p> : null;
+  return safe ? <p className="max-w-sm text-sm font-bold">Lo que tenías pendiente está a salvo en este dispositivo. Lo verás en cuanto vuelva la conexión.</p> : null;
 }

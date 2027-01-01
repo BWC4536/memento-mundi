@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { ChevronRight, Cookie, Download, FileText, Loader2, LogOut, MonitorSmartphone, Scale, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import ActionButton from "@/components/ui/ActionButton";
 import BrandDialog from "@/components/ui/BrandDialog";
 import BrandSwitch from "@/components/ui/BrandSwitch";
 import Mascot from "@/components/ui/Mascot";
@@ -11,8 +10,7 @@ import { LEGAL_LIST } from "@/lib/legal";
 import type { UserSettings } from "@/lib/profile";
 import { ActionRow, Section } from "./ProfileUi";
 
-/** BrandSwitch es común: aquí se amplía la zona de toque del interruptor. */
-const SWITCHES = "max-w-2xl divide-y divide-ink/30 [&_[role=switch]]:before:absolute [&_[role=switch]]:before:-inset-2 [&_[role=switch]]:before:content-['']";
+const chevron = <ChevronRight size={18} className="shrink-0 text-ink/40" />;
 
 /* ------------------------------------------------------------------ */
 /* Privacidad                                                          */
@@ -35,8 +33,8 @@ export function PrivacySection({
   const unavailable = "Aún no disponible.";
 
   return (
-    <Section id="privacidad" title="Privacidad" description="Controla quién ve tu perfil y qué te enviamos.">
-      <div className={SWITCHES}>
+    <Section id="privacidad" eyebrow="Privacidad" title="Tú decides qué se ve." description="Controla quién ve tu perfil y qué te enviamos.">
+      <div className="divide-y-2 divide-ink/10">
         <BrandSwitch
           checked={isPrivate}
           disabled={!features.privacy || busy === "private"}
@@ -61,8 +59,8 @@ export function PrivacySection({
           description={features.settings ? "Nuevos packs, funciones e ideas de viaje. Puedes darte de baja cuando quieras." : unavailable}
         />
       </div>
-      <div className="max-w-2xl border-t border-ink/30">
-        <ActionRow title="Cookies" description="Revisa o cambia tu elección." onClick={openCookiePreferences} />
+      <div className="mt-2 border-t-2 border-ink/10 pt-2">
+        <ActionRow icon={<Cookie size={17} />} title="Cookies" description="Revisa o cambia tu elección." onClick={openCookiePreferences} trailing={chevron} />
       </div>
     </Section>
   );
@@ -99,35 +97,38 @@ export function AccountSection({
   };
 
   return (
-    <Section id="cuenta" title="Cuenta">
-      <p className="reading break-words">
-        Entras con <strong>{email ?? "Sin email"}</strong>. Te enviamos un código a ese correo, así que no hay contraseña que recordar.
-      </p>
+    <Section id="cuenta" eyebrow="Cuenta y sesión" title="Tu acceso.">
+      <div className="rounded-2xl border-2 border-ink bg-cream/70 p-4">
+        <p className="text-[10px] font-black uppercase tracking-[.16em] text-ink/55">Email de acceso</p>
+        <p className="mt-1 break-all text-lg font-black">{email ?? "Sin email"}</p>
+        <p className="mt-1 text-sm font-medium text-ink/55">Entras con un código que te enviamos aquí. No hay contraseña que recordar.</p>
+      </div>
 
-      <div className="mt-4 max-w-2xl divide-y divide-ink/30">
-        <ActionRow title="Cerrar sesión" description="Solo en este dispositivo." onClick={() => void onSignOut()} />
-        {canSignOutEverywhere ? <ActionRow title="Cerrar sesión en todos los dispositivos" description="Útil si has perdido un móvil o usaste un ordenador ajeno." onClick={() => setDialog("everywhere")} /> : null}
-        <ActionRow title="Descargar mis datos" description="Un archivo JSON con tu perfil, scrapbooks, pegatinas y solicitudes." onClick={onExport} />
-        <ActionRow tone="danger" title="Eliminar cuenta" description="Borra tu perfil, tus scrapbooks y tus fotos para siempre." onClick={() => setDialog("delete")} />
+      <div className="mt-3 divide-y-2 divide-ink/10">
+        <ActionRow icon={<LogOut size={17} />} title="Cerrar sesión" description="Solo en este dispositivo." onClick={() => void onSignOut()} trailing={chevron} />
+        {canSignOutEverywhere ? <ActionRow icon={<MonitorSmartphone size={17} />} title="Cerrar sesión en todos los dispositivos" description="Útil si has perdido un móvil o usaste un ordenador ajeno." onClick={() => setDialog("everywhere")} trailing={chevron} /> : null}
+        <ActionRow icon={<Download size={17} />} title="Descargar mis datos" description="Un archivo JSON con tu perfil, scrapbooks, pegatinas y solicitudes." onClick={onExport} trailing={chevron} />
+        <ActionRow icon={<Trash2 size={17} />} tone="danger" title="Eliminar cuenta" description="Borra tu perfil, tus scrapbooks y tus fotos para siempre." onClick={() => setDialog("delete")} trailing={chevron} />
       </div>
 
       <BrandDialog open={dialog === "everywhere"} onClose={close} title="¿Cerrar todas las sesiones?" description="Tendrás que volver a entrar con un código en cada dispositivo, también en este." media={<Mascot name="02-adios-logout" size="sm" />}>
         <div className="mt-6 grid gap-2 sm:grid-cols-2">
-          <ActionButton variant="secondary" onClick={close}>
+          <button type="button" onClick={close} className="min-h-12 rounded-xl border-2 border-ink bg-white/70 px-4 text-sm font-black">
             Cancelar
-          </ActionButton>
-          <ActionButton
+          </button>
+          <button
+            type="button"
             disabled={busy}
-            icon={busy ? <Loader2 size={16} className="animate-spin" /> : undefined}
             onClick={async () => {
               setBusy(true);
               await onSignOutEverywhere();
               setBusy(false);
               setDialog(null);
             }}
+            className="flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-orange px-4 text-sm font-black shadow-hard-sm disabled:opacity-60"
           >
-            Cerrar todas
-          </ActionButton>
+            {busy ? <Loader2 size={16} className="animate-spin" /> : null} Cerrar todas
+          </button>
         </div>
       </BrandDialog>
 
@@ -138,10 +139,10 @@ export function AccountSection({
         media={<Mascot name="35-borrar-papelera" size="sm" />}
         description="Se borrarán tu perfil, tus scrapbooks, tus fotos, tus pegatinas vinculadas y tus solicitudes de recompensa. No se puede deshacer."
       >
-        <ActionButton variant="quiet" onClick={onExport} className="mt-4">
-          Descargar antes una copia
-        </ActionButton>
-        <label className="mt-4 block text-[1.0625rem] font-bold">
+        <button type="button" onClick={onExport} className="mt-4 flex min-h-11 items-center gap-2 text-sm font-black underline underline-offset-2">
+          <Download size={16} /> Descargar antes una copia
+        </button>
+        <label className="mt-4 block text-xs font-black uppercase tracking-wider">
           Escribe ELIMINAR para confirmar
           <input
             value={confirmText}
@@ -149,13 +150,13 @@ export function AccountSection({
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}
-            className="mt-2 w-full rounded-xl border-2 border-ink bg-[#FFFDF6] px-4 py-3 text-[1.125rem] font-bold tracking-[.1em] outline-none focus:ring-4 focus:ring-ink/40"
+            className="mt-2 w-full rounded-xl border-2 border-ink bg-white/80 px-4 py-3 text-[17px] font-black tracking-[.2em] outline-none focus:ring-4 focus:ring-orange/40"
           />
         </label>
         <div className="mt-5 grid gap-2 sm:grid-cols-2">
-          <ActionButton variant="secondary" onClick={close}>
+          <button type="button" onClick={close} className="min-h-12 rounded-xl border-2 border-ink bg-white/70 px-4 text-sm font-black">
             Cancelar
-          </ActionButton>
+          </button>
           <button
             type="button"
             disabled={!confirmed || busy}
@@ -168,9 +169,9 @@ export function AccountSection({
                 setConfirmText("");
               }
             }}
-            className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-ink bg-[#9a3a1f] px-4 text-[1.0625rem] font-bold text-white focus-visible:!outline-ink disabled:opacity-50"
+            className="flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-[#b44728] px-4 text-sm font-black text-cream disabled:opacity-40"
           >
-            {busy ? <Loader2 size={16} className="animate-spin" /> : null} Eliminar para siempre
+            {busy ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />} Eliminar para siempre
           </button>
         </div>
       </BrandDialog>
@@ -185,11 +186,11 @@ export function AccountSection({
 export function AppSection() {
   const preferences = useAppPreferences();
   return (
-    <Section id="app" title="Preferencias" description="Se guardan en este dispositivo.">
-      <div className={SWITCHES}>
+    <Section id="app" eyebrow="Preferencias" title="La app, a tu manera." description="Se guardan en este dispositivo.">
+      <div className="divide-y-2 divide-ink/10">
         <BrandSwitch checked={preferences.reduceMotion} onChange={(value) => setAppPreference("reduceMotion", value)} label="Reducir animaciones" description="Quita transiciones y efectos de movimiento." />
+        <BrandSwitch checked locked onChange={() => undefined} label="Idioma: español" description="Por ahora, la app solo está en español." />
       </div>
-      <p className="reading max-w-2xl border-t border-ink/30 pt-4">Por ahora, la app solo está en español.</p>
     </Section>
   );
 }
@@ -198,16 +199,19 @@ export function AppSection() {
 /* Legal                                                               */
 /* ------------------------------------------------------------------ */
 
+const LEGAL_ICONS = { privacidad: ShieldCheck, terminos: Scale, cookies: FileText } as const;
+
 export function LegalSection() {
   const decision = useCookieConsent();
   const cookieSummary = !decision ? "Aún no has elegido." : decision.analytics || decision.marketing ? "Has aceptado cookies opcionales." : "Solo las necesarias.";
   return (
-    <Section id="legal" title="Legal" description="Cómo tratamos tus datos y las reglas del juego.">
-      <div className="max-w-2xl divide-y divide-ink/30">
-        {LEGAL_LIST.map((doc) => (
-          <ActionRow key={doc.slug} title={doc.title} description={doc.summary} href={doc.path} />
-        ))}
-        <ActionRow title="Configurar cookies" description={cookieSummary} onClick={openCookiePreferences} />
+    <Section id="legal" eyebrow="Legal" title="Lo importante, claro." description="Cómo tratamos tus datos y las reglas del juego.">
+      <div className="divide-y-2 divide-ink/10">
+        {LEGAL_LIST.map((doc) => {
+          const Icon = LEGAL_ICONS[doc.slug];
+          return <ActionRow key={doc.slug} icon={<Icon size={17} />} title={doc.title} description={doc.summary} href={doc.path} trailing={chevron} />;
+        })}
+        <ActionRow icon={<Cookie size={17} />} title="Configurar cookies" description={cookieSummary} onClick={openCookiePreferences} trailing={chevron} />
       </div>
     </Section>
   );

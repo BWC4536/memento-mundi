@@ -38,13 +38,13 @@ export default function PostSheet({ postId, meId, onClose, ...navigation }: Prop
   return (
     <Sheet label="Publicación" onClose={onClose} width="md">
       {post === undefined && !error ? (
-        <div className="flex min-h-[40dvh] items-center justify-center"><Loader2 className="animate-spin text-ink/70" size={26} aria-label="Cargando publicación" /></div>
+        <div className="flex min-h-[40dvh] items-center justify-center"><Loader2 className="animate-spin text-ink/40" size={26} aria-label="Cargando publicación" /></div>
       ) : !post ? (
         <div className="flex min-h-[40dvh] items-center justify-center text-center">
-          <p className="font-display text-3xl !leading-[1.12] text-balance">{error ?? "Esta publicación ya no existe."}</p>
+          <p className="font-display text-3xl font-black">{error ?? "Esta publicación ya no existe."}</p>
         </div>
       ) : (
-        <div className="pt-10 sm:pt-9">
+        <div className="pt-6 sm:pt-8">
           <PostCard post={post} meId={meId} {...navigation} />
         </div>
       )}

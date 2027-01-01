@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import ActionButton from "./ActionButton";
 import Mascot, { type MascotName, type MascotSize } from "./Mascot";
 
 type Action = { label: string; onClick: () => void; icon?: ReactNode };
@@ -16,23 +15,29 @@ type EmptyStateProps = {
   className?: string;
 };
 
-/** Estado vacío / de error reutilizable: mascota + título + texto + CTA, directo sobre el papel. */
+/** Estado vacío / de error reutilizable: mascota + título + texto + CTA. */
 export default function EmptyState({ mascot, title, description, action, secondaryAction, mascotSize = "md", mascotAlt, className = "" }: EmptyStateProps) {
   return (
-    <div className={`flex flex-col items-start gap-5 py-6 text-left text-ink sm:flex-row sm:items-center sm:gap-10 sm:py-8 ${className}`}>
-      <div className="shrink-0">
-        {mascotAlt ? <Mascot name={mascot} size={mascotSize} mobileSize="sm" decorative={false} alt={mascotAlt} /> : <Mascot name={mascot} size={mascotSize} mobileSize="sm" />}
-      </div>
-      <div className="min-w-0">
-        <p className="max-w-xl text-balance font-display !leading-[1.12] text-3xl sm:text-4xl">{title}</p>
-        {description ? <div className="reading mt-3">{description}</div> : null}
-        {action || secondaryAction ? (
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            {action ? <ActionButton onClick={action.onClick} icon={action.icon}>{action.label}</ActionButton> : null}
-            {secondaryAction ? <ActionButton variant="secondary" onClick={secondaryAction.onClick} icon={secondaryAction.icon}>{secondaryAction.label}</ActionButton> : null}
-          </div>
-        ) : null}
-      </div>
+    <div className={`flex flex-col items-center rounded-[1.75rem] border-2 border-dashed border-ink bg-white/45 px-5 py-8 text-center sm:px-10 sm:py-10 ${className}`}>
+      {mascotAlt ? <Mascot name={mascot} size={mascotSize} mobileSize="sm" decorative={false} alt={mascotAlt} /> : <Mascot name={mascot} size={mascotSize} mobileSize="sm" />}
+      <p className="mt-4 font-display text-3xl font-black">{title}</p>
+      {description ? <p className="mt-2 max-w-md text-sm font-medium text-ink/60">{description}</p> : null}
+      {action || secondaryAction ? (
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          {action ? (
+            <button type="button" onClick={action.onClick} className="sticker-button flex min-h-11 items-center gap-2 rounded-xl border-2 border-ink bg-orange px-5 text-sm font-black shadow-hard-sm transition-transform hover:-translate-y-0.5 active:translate-y-0">
+              {action.icon}
+              {action.label}
+            </button>
+          ) : null}
+          {secondaryAction ? (
+            <button type="button" onClick={secondaryAction.onClick} className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-ink bg-white/70 px-5 text-sm font-black">
+              {secondaryAction.icon}
+              {secondaryAction.label}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

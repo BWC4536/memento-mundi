@@ -21,13 +21,13 @@ export default function BrandSwitch({ checked, onChange, label, description, dis
           {label}
         </p>
         {description ? (
-          <p id={descriptionId} className="mt-1 text-base font-medium leading-snug text-ink/75">
+          <p id={descriptionId} className="mt-1 text-sm font-medium leading-snug text-ink/60">
             {description}
           </p>
         ) : null}
       </div>
       {locked ? (
-        <span className="shrink-0 text-[0.9375rem] font-bold text-ink/75">Siempre activo</span>
+        <span className="shrink-0 rounded-full border-2 border-ink/20 px-3 py-1 text-[10px] font-black uppercase tracking-[.12em] text-ink/55">Siempre activo</span>
       ) : (
         <button
           type="button"

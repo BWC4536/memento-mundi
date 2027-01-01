@@ -16,13 +16,13 @@ export function SaveStatusBar({ notice, onAction }: { notice: SyncNotice; onActi
   const warn = tone === "warn";
   const labels = { reintentar: "Reintentar", entrar: "Entrar", elegir: "Elegir" };
   return (
-    <div data-testid="save-status" className={`flex shrink-0 items-center gap-2 px-3 text-[14px] font-bold leading-snug sm:px-4 ${detail ? "py-1.5" : "min-h-7 md:hidden"} ${warn ? "bg-[#f2c5a0] text-ink" : "bg-ink text-cream"}`}>
+    <div data-testid="save-status" className={`flex shrink-0 items-center gap-2 px-3 text-[12px] font-bold leading-snug sm:px-4 ${detail ? "py-1.5" : "min-h-7 md:hidden"} ${warn ? "bg-[#f2c5a0] text-ink" : "bg-ink text-cream"}`}>
       {warn ? <CloudOff size={16} className="shrink-0" aria-hidden="true" /> : null}
       <p role="status" aria-live="polite" className={`min-w-0 flex-1 ${detail ? "" : tone === "pending" ? "text-orange" : "text-cream/65"}`}>
         {detail ?? short}
       </p>
       {action ? (
-        <button type="button" onClick={() => onAction(action)} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border-2 border-ink bg-orange px-3 text-[15px] font-black text-ink">
+        <button type="button" onClick={() => onAction(action)} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border-2 border-ink bg-orange px-3 text-[13px] font-black text-ink">
           {action === "entrar" ? <LogIn size={15} /> : action === "reintentar" ? <RotateCcw size={15} /> : null} {labels[action]}
         </button>
       ) : null}
@@ -77,8 +77,8 @@ function DialogShell({ labelledBy, onDismiss, wide = false, children }: { labell
   );
 }
 
-const primary = "flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-orange px-3 text-base font-bold shadow-hard-sm disabled:opacity-60";
-const secondary = "min-h-12 rounded-xl border-2 border-ink bg-white px-3 text-base font-bold";
+const primary = "flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-orange px-3 text-sm font-black shadow-hard-sm disabled:opacity-60";
+const secondary = "min-h-12 rounded-xl border-2 border-ink bg-white px-3 text-sm font-black";
 
 /** Cerrar con algo pendiente: guardar, descartar o seguir. Salir dejando la copia solo se ofrece si la copia existe. */
 export function CloseDialog({ state, onSaveAndClose, onLeavePending, onDiscard, onStay }: { state: SyncState; onSaveAndClose: () => void; onLeavePending: () => void; onDiscard: () => void; onStay: () => void }) {
@@ -101,7 +101,7 @@ export function CloseDialog({ state, onSaveAndClose, onLeavePending, onDiscard, 
   return (
     <DialogShell labelledBy="close-title" onDismiss={onStay}>
       <h2 id="close-title" className="!text-3xl">{title}</h2>
-      <p className="mt-2 text-base font-semibold leading-snug text-ink/80">{[reason, copy].filter(Boolean).join(" ")}</p>
+      <p className="mt-2 text-sm font-semibold text-ink/70">{[reason, copy].filter(Boolean).join(" ")}</p>
       <div className="mt-5 grid gap-2">
         <button type="button" disabled={saving} onClick={onSaveAndClose} className={primary}>
           {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} {saving ? "Guardando…" : waiting ? "Reintentar y cerrar" : "Guardar y cerrar"}
@@ -116,7 +116,7 @@ export function CloseDialog({ state, onSaveAndClose, onLeavePending, onDiscard, 
             Descartar cambios
           </button>
         )}
-        <button type="button" onClick={onStay} className="min-h-11 text-base font-bold underline">
+        <button type="button" onClick={onStay} className="min-h-11 text-sm font-black underline">
           Seguir editando
         </button>
       </div>
@@ -135,8 +135,8 @@ function VersionCard({ icon, title, composition, other, action, onChoose, main }
       <div className="flex h-24 items-center justify-center overflow-hidden rounded-xl border-2 border-ink/20 bg-[#D8E2DC] [container-type:size] sm:h-32" aria-hidden="true">
         <CompositionCanvas composition={composition} label="" className="shrink-0" style={{ width: `min(100cqw, ${(100 * width) / height}cqh)` }} />
       </div>
-      <p className="text-[14px] font-bold text-ink/80">{counts}</p>
-      {onlyHere.length ? <p className="text-[14px] font-semibold text-ink/80 [overflow-wrap:anywhere]">Solo aquí: {onlyHere.map((text) => `«${text}»`).join(", ")}</p> : null}
+      <p className="text-[12px] font-bold text-ink/70">{counts}</p>
+      {onlyHere.length ? <p className="text-[12px] font-semibold text-ink/70 [overflow-wrap:anywhere]">Solo aquí: {onlyHere.map((text) => `«${text}»`).join(", ")}</p> : null}
       <button type="button" onClick={onChoose} className={`mt-auto ${main ? primary : secondary}`}>
         {action}
       </button>
@@ -150,14 +150,14 @@ export function ConflictDialog({ conflict, onKeep, onLater }: { conflict: SyncCo
   return (
     <DialogShell labelledBy="conflict-title" onDismiss={onLater} wide>
       <h2 id="conflict-title" className="!text-3xl">Hay dos versiones</h2>
-      <p className="mt-2 text-base font-semibold leading-snug text-ink/80">
+      <p className="mt-2 text-sm font-semibold text-ink/70">
         {oldCopy ? "Este dispositivo conserva una copia antigua distinta de lo que hay en la nube." : "Este álbum cambió en otro sitio mientras aquí tenías cambios sin subir."} Elige cuál conservar: la otra se sustituirá.
       </p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <VersionCard icon={<Smartphone size={16} />} title="En este dispositivo" composition={local} other={remote} action="Conservar esta" onChoose={() => onKeep("dispositivo")} main />
         <VersionCard icon={<Cloud size={16} />} title="En la nube" composition={remote} other={local} action="Conservar la de la nube" onChoose={() => onKeep("nube")} />
       </div>
-      <button type="button" onClick={onLater} className="mt-3 min-h-11 w-full text-base font-bold underline">
+      <button type="button" onClick={onLater} className="mt-3 min-h-11 w-full text-sm font-black underline">
         Decidir más tarde
       </button>
     </DialogShell>

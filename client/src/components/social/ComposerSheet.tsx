@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Film, ImagePlus, Loader2, Search, X } from "lucide-react";
+import { Film, Globe, ImagePlus, Loader2, Lock, MapPin, Search, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { describeSocialError, getSocialRepository } from "@/hooks/useSocial";
 import { IMAGE_INPUT_ACCEPT, prepareImageForCanvas } from "@/lib/image-upload";
 import { emitSocial } from "@/lib/social/sync";
 import type { NewPostMedia, SocialPlace, SocialPostVisibility } from "@/lib/social/types";
-import ActionButton from "@/components/ui/ActionButton";
 import Sheet from "./Sheet";
 
 export const MAX_POST_ITEMS = 10;
@@ -39,14 +38,14 @@ function readVideoMetadata(file: File) {
 
 async function prepareFile(file: File): Promise<{ media: NewPostMedia; preview: string }> {
   if (isVideoFile(file)) {
-    if (file.size > MAX_VIDEO_BYTES) throw new Error(`«${file.name}» pesa más de 50 MB.`);
+    if (file.size > MAX_VIDEO_BYTES) throw new Error(`“${file.name}” pesa más de 50 MB.`);
     let meta;
     try {
       meta = await readVideoMetadata(file);
     } catch {
-      throw new Error(`No se puede leer «${file.name}» en este navegador. Prueba con un MP4.`);
+      throw new Error(`No se puede leer “${file.name}” en este navegador. Prueba con un MP4.`);
     }
-    if (Number.isFinite(meta.duration) && meta.duration > MAX_VIDEO_SECONDS) throw new Error(`«${file.name}» dura más de ${MAX_VIDEO_SECONDS} segundos.`);
+    if (Number.isFinite(meta.duration) && meta.duration > MAX_VIDEO_SECONDS) throw new Error(`“${file.name}” dura más de ${MAX_VIDEO_SECONDS} segundos.`);
     const mimeType = file.type || (/\.mov$/i.test(file.name) ? "video/quicktime" : /\.webm$/i.test(file.name) ? "video/webm" : "video/mp4");
     return {
       media: { kind: "video", blob: file, mimeType, width: meta.width || null, height: meta.height || null, duration: Number.isFinite(meta.duration) ? Math.round(meta.duration * 10) / 10 : null },
@@ -100,7 +99,7 @@ export default function ComposerSheet({ places, defaultPlaceId = null, onClose, 
           setDrafts((current) => current.map((draft) => (draft.id === id ? { ...draft, status: "ready", media, preview } : draft)));
         })
         .catch((error: unknown) => {
-          const message = error instanceof Error && error.message ? error.message : `No se pudo leer «${file.name}».`;
+          const message = error instanceof Error && error.message ? error.message : `No se pudo leer “${file.name}”.`;
           setDrafts((current) => current.map((draft) => (draft.id === id ? { ...draft, status: "error", error: message } : draft)));
           toast.error(message);
         });
@@ -125,111 +124,117 @@ export default function ComposerSheet({ places, defaultPlaceId = null, onClose, 
   };
 
   return (
-    <Sheet label="Nueva publicación" onClose={() => !publishing && onClose()} width="lg" layer="top" bodyClassName="scroll-pb-28">
-      <h2 className="pr-14 pt-2 font-display !leading-[1.12] text-teal ![font-size:clamp(1.9rem,8vw,2.75rem)] sm:pt-0">Nueva publicación</h2>
+    <Sheet label="Nueva publicación" onClose={() => !publishing && onClose()} width="lg" layer="top">
+      <div className="pr-10">
+        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-orange">Comunidad</p>
+        <h2 className="mt-1 font-display text-4xl font-black tracking-[-.01em]">Nueva publicación</h2>
+      </div>
 
       <input ref={inputRef} type="file" multiple accept={`${IMAGE_INPUT_ACCEPT},${VIDEO_ACCEPT}`} className="hidden" onChange={(event) => { addFiles(event.target.files); event.target.value = ""; }} />
 
       {drafts.length === 0 ? (
-        <button type="button" onClick={() => inputRef.current?.click()} className="mt-5 flex w-full flex-col items-center justify-center gap-2 rounded-[1.1rem] border-2 border-dashed border-ink bg-card px-6 py-10 text-center transition-colors hover:bg-white focus-visible:!outline-ink">
-          <ImagePlus size={34} strokeWidth={1.8} aria-hidden />
-          <span className="font-display text-2xl !leading-[1.12]">Elige fotos o vídeos</span>
-          <span className="max-w-sm text-lg leading-snug lining-nums">Hasta {MAX_POST_ITEMS} por publicación. Cada vídeo, de {MAX_VIDEO_SECONDS} segundos y 50 MB como mucho.</span>
+        <button type="button" onClick={() => inputRef.current?.click()} className="mt-5 flex w-full flex-col items-center justify-center gap-3 rounded-[1.5rem] border-2 border-dashed border-ink/40 bg-white/50 px-6 py-12 text-center transition-colors hover:border-ink hover:bg-white/80">
+          <span className="flex gap-2">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-ink bg-orange shadow-hard-sm"><ImagePlus size={24} /></span>
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-ink bg-[#CBD8D2] shadow-hard-sm"><Film size={24} /></span>
+          </span>
+          <span className="font-display text-2xl font-black">Elige fotos o vídeos</span>
+          <span className="max-w-sm text-sm font-semibold text-ink/55">Hasta {MAX_POST_ITEMS} por publicación. Vídeos de hasta {MAX_VIDEO_SECONDS} s y 50 MB.</span>
         </button>
       ) : (
         <div className="mt-5 flex gap-2.5 overflow-x-auto pb-2 [scrollbar-width:thin]">
           <AnimatePresence initial={false}>
             {drafts.map((draft, index) => (
-              <motion.div key={draft.id} layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className="relative h-44 w-36 shrink-0 overflow-hidden rounded-xl border-2 border-ink bg-[#d8e2dc]">
+              <motion.div key={draft.id} layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className="relative h-36 w-28 shrink-0 overflow-hidden rounded-2xl border-2 border-ink bg-ink/10">
                 {draft.status === "processing" ? (
-                  <div className="flex h-full items-center justify-center"><Loader2 className="animate-spin text-ink/70" size={20} aria-label="Preparando" /></div>
+                  <div className="flex h-full items-center justify-center"><Loader2 className="animate-spin text-ink/50" size={20} aria-label="Preparando" /></div>
                 ) : draft.status === "error" ? (
-                  <div className="flex h-full items-center justify-center bg-[#f2c5a0] overflow-y-auto p-2 pt-12 text-[15px] font-semibold leading-tight">{draft.error}</div>
+                  <div className="flex h-full items-center justify-center bg-[#f2c5a0] p-2 text-center text-[10px] font-black leading-tight">{draft.error}</div>
                 ) : draft.kind === "video" ? (
                   <video src={draft.preview ?? undefined} muted playsInline preload="metadata" className="h-full w-full object-cover" />
                 ) : (
                   <img src={draft.preview ?? undefined} alt="" className="h-full w-full object-cover" />
                 )}
-                {index === 0 && draft.status === "ready" ? <span className="absolute bottom-1.5 left-1.5 rounded-md border-2 border-ink bg-orange px-2 py-0.5 text-[15px] font-bold leading-tight">Portada</span> : null}
-                {draft.kind === "video" && draft.status === "ready" ? <Film size={28} className="absolute bottom-1.5 right-1.5 rounded-full bg-ink p-1.5 text-cream" aria-label="Vídeo" /> : null}
-                <button type="button" disabled={publishing} onClick={() => setDrafts((current) => current.filter((item) => item.id !== draft.id))} aria-label={`Quitar ${draft.name}`} className="absolute right-0.5 top-0.5 flex h-11 w-11 items-center justify-center focus-visible:!outline-ink">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-ink bg-card hover:bg-orange"><X size={16} /></span>
+                {index === 0 && draft.status === "ready" ? <span className="absolute left-1.5 top-1.5 rounded-full border-2 border-ink bg-orange px-1.5 text-[9px] font-black uppercase">Portada</span> : null}
+                {draft.kind === "video" && draft.status === "ready" ? <Film size={14} className="absolute bottom-2 left-2 text-cream drop-shadow" aria-hidden /> : null}
+                <button type="button" disabled={publishing} onClick={() => setDrafts((current) => current.filter((item) => item.id !== draft.id))} aria-label={`Quitar ${draft.name}`} className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-ink bg-cream">
+                  <X size={12} />
                 </button>
               </motion.div>
             ))}
           </AnimatePresence>
           {drafts.length < MAX_POST_ITEMS ? (
-            <button type="button" disabled={publishing} onClick={() => inputRef.current?.click()} className="flex h-44 w-36 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-ink text-[1.0625rem] font-bold hover:bg-card focus-visible:!outline-ink">
-              <ImagePlus size={24} aria-hidden /> Añadir
+            <button type="button" disabled={publishing} onClick={() => inputRef.current?.click()} className="flex h-36 w-28 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-ink/40 text-xs font-black text-ink/60 hover:border-ink hover:text-ink">
+              <ImagePlus size={20} /> Añadir
             </button>
           ) : null}
         </div>
       )}
 
-      <label className="mt-7 block">
-        <span className="text-lg font-bold">Pie de foto</span>
+      <label className="mt-5 block">
+        <span className="text-[10px] font-black uppercase tracking-[0.16em] text-ink/55">Pie de foto</span>
         <textarea
           value={caption}
           onChange={(event) => setCaption(event.target.value.slice(0, CAPTION_LIMIT))}
           rows={3}
-          placeholder="¿Qué pasó aquí? Puedes usar #etiquetas y @menciones"
-          className="mt-1.5 w-full resize-none rounded-xl border-2 border-ink bg-white p-3 text-lg leading-snug placeholder:text-ink/70 outline-none focus:ring-4 focus:ring-orange"
+          placeholder="¿Qué pasó aquí? Usa #etiquetas y @menciones…"
+          className="mt-1.5 w-full resize-none rounded-2xl border-2 border-ink bg-white/70 p-3 text-sm font-semibold outline-none focus:ring-4 focus:ring-orange/40"
         />
-        <span className="block text-right text-base text-ink/75 lining-nums">{caption.length} de {CAPTION_LIMIT}</span>
+        <span className="block text-right text-[10px] font-bold text-ink/40">{caption.length}/{CAPTION_LIMIT}</span>
       </label>
 
       <div className="mt-2">
-        <h3 className="![font-size:1.125rem] !font-bold ![font-family:inherit]">Lugar</h3>
-        <p className="text-[1.0625rem] leading-snug text-ink/80">La publicación saldrá en su chincheta del mapa.</p>
+        <span className="text-[10px] font-black uppercase tracking-[0.16em] text-ink/55">Lugar · aparecerá en su chincheta del mapa</span>
         {selectedPlace ? (
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <span className="text-xl font-bold">
-              {selectedPlace.name}, {selectedPlace.country}
+          <div className="mt-2 flex items-center gap-2">
+            <span className="flex items-center gap-1.5 rounded-full border-2 border-ink bg-orange px-3 py-1.5 text-xs font-black shadow-hard-sm">
+              <MapPin size={13} /> {selectedPlace.name}, {selectedPlace.country}
             </span>
-            <button type="button" onClick={() => setPlaceId(null)} className="min-h-11 px-1 text-[1.0625rem] font-bold underline decoration-2 underline-offset-4 focus-visible:!outline-ink">Quitar</button>
+            <button type="button" onClick={() => setPlaceId(null)} className="text-xs font-black text-ink/55 underline-offset-2 hover:underline">Quitar</button>
           </div>
         ) : null}
         <div className="relative mt-2">
-          <Search size={20} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden />
-          <input value={placeQuery} onChange={(event) => setPlaceQuery(event.target.value)} placeholder="Busca una ciudad o un país" aria-label="Buscar lugar" className="min-h-12 w-full rounded-xl border-2 border-ink bg-white pl-11 pr-4 text-lg placeholder:text-ink/70 outline-none focus:ring-4 focus:ring-orange" />
+          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink/45" />
+          <input value={placeQuery} onChange={(event) => setPlaceQuery(event.target.value)} placeholder="Busca una ciudad o un país" aria-label="Buscar lugar" className="min-h-10 w-full rounded-full border-2 border-ink bg-white/70 pl-9 pr-4 text-sm font-semibold outline-none focus:ring-4 focus:ring-orange/40" />
         </div>
-        <div className="mt-1 flex flex-wrap gap-x-5">
+        <div className="mt-2 flex flex-wrap gap-1.5">
           {filteredPlaces.map((place) => (
-            <button key={place.id} type="button" onClick={() => { setPlaceId(place.id); setPlaceQuery(""); }} className="min-h-11 min-w-11 text-left text-lg font-bold underline decoration-2 underline-offset-4 hover:decoration-[3px] focus-visible:!outline-ink">
+            <button key={place.id} type="button" onClick={() => { setPlaceId(place.id); setPlaceQuery(""); }} className="rounded-full border-2 border-ink bg-cream px-3 py-1 text-xs font-black transition-colors hover:bg-orange">
               {place.name}
             </button>
           ))}
-          {filteredPlaces.length === 0 ? <span className="py-2 text-lg">No hay lugares con ese nombre todavía.</span> : null}
+          {filteredPlaces.length === 0 ? <span className="text-xs font-semibold text-ink/50">No hay lugares con ese nombre todavía.</span> : null}
         </div>
       </div>
 
-      <div className="mt-6">
-        <h3 className="![font-size:1.125rem] !font-bold ![font-family:inherit]">Quién lo ve</h3>
-        <div role="radiogroup" aria-label="Quién lo ve" className="mt-2 grid gap-2.5 sm:grid-cols-2">
+      <div className="mt-5">
+        <span className="text-[10px] font-black uppercase tracking-[0.16em] text-ink/55">Quién lo ve</span>
+        <div role="radiogroup" aria-label="Quién lo ve" className="mt-2 grid grid-cols-2 gap-2">
           {([
-            ["public", "Todo el mundo", "Sale en la comunidad, en el mapa y en tu perfil."],
-            ["private", "Solo yo", "Se queda en tu pestaña; nadie más la ve."],
-          ] as const).map(([value, label, hint]) => (
-            <button key={value} type="button" role="radio" aria-checked={visibility === value} disabled={publishing} onClick={() => setVisibility(value)} className={`flex items-start gap-3 rounded-xl border-2 border-ink p-3.5 text-left transition-colors focus-visible:!outline-ink ${visibility === value ? "bg-orange" : "bg-card hover:bg-white"}`}>
-              <span aria-hidden className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-white">{visibility === value ? <span className="h-2.5 w-2.5 rounded-full bg-ink" /> : null}</span>
+            ["public", Globe, "Pública", "Comunidad, mapa y tu perfil"],
+            ["private", Lock, "Solo yo", "Solo en tu pestaña @usuario"],
+          ] as const).map(([value, Icon, label, hint]) => (
+            <button key={value} type="button" role="radio" aria-checked={visibility === value} disabled={publishing} onClick={() => setVisibility(value)} className={`flex items-start gap-2 rounded-2xl border-2 border-ink p-3 text-left transition-colors ${visibility === value ? "bg-orange shadow-hard-sm" : "bg-white/60 hover:bg-white"}`}>
+              <Icon size={16} className="mt-0.5 shrink-0" />
               <span className="leading-tight">
-                <span className="block text-lg font-bold leading-tight">{label}</span>
-                <span className="mt-0.5 block text-base leading-snug">{hint}</span>
+                <span className="block text-sm font-black">{label}</span>
+                <span className="block text-[11px] font-semibold text-ink/60">{hint}</span>
               </span>
             </button>
           ))}
         </div>
       </div>
 
-      <p className="mt-5 text-[1.0625rem] leading-snug">
-        Los vídeos solo se publican en la comunidad y en el mapa; los scrapbooks se quedan con las fotos.
+      <p className="mt-5 flex items-start gap-2 rounded-2xl border-2 border-dashed border-ink/25 p-3 text-xs font-semibold leading-relaxed text-ink/60">
+        <Sparkles size={15} className="mt-0.5 shrink-0 text-orange" aria-hidden /> Los vídeos solo se publican en la comunidad y en el mapa; los scrapbooks se quedan con las fotos.
       </p>
 
-      <div className="sticky -bottom-4 -mx-4 -mb-4 mt-6 border-t-2 border-ink bg-cream px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6">
-        <ActionButton
+      <div className="sticky bottom-0 -mx-4 mt-5 border-t-2 border-ink/10 bg-cream px-4 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-4 sm:-mx-6 sm:px-6">
+        <button
+          type="button"
           disabled={ready.length === 0 || processing || publishing}
           onClick={() => void publish()}
-          className="w-full"
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-ink bg-ink px-5 text-sm font-black text-cream shadow-hard-sm transition-colors hover:bg-orange hover:text-ink disabled:cursor-not-allowed disabled:opacity-45"
         >
           {publishing ? (
             <>
@@ -238,9 +243,9 @@ export default function ComposerSheet({ places, defaultPlaceId = null, onClose, 
           ) : processing ? (
             "Preparando archivos…"
           ) : (
-            `${visibility === "private" ? "Guardar solo para mí" : "Publicar"}${ready.length > 1 ? ` ${ready.length} archivos` : ""}`
+            `${visibility === "private" ? "Guardar solo para mí" : "Publicar"}${ready.length > 1 ? ` · ${ready.length} archivos` : ""}`
           )}
-        </ActionButton>
+        </button>
       </div>
     </Sheet>
   );

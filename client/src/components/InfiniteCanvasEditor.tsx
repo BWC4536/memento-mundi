@@ -125,15 +125,15 @@ function EmptyCanvasState({ onPhoto, onNote, onElements }: { onPhoto: () => void
         <Mascot name="12-scrapbook-album" size="sm" className="mx-auto" />
       </div>
       <p className="font-display text-xl sm:text-3xl">Tu cuaderno está en blanco</p>
-      <p className="mt-1 text-[15px] font-semibold leading-snug text-ink/80 sm:text-base">Empieza por una foto o una nota. El papel no tiene bordes: arrástralo para moverte.</p>
+      <p className="mt-1 text-[12px] font-bold text-ink/60 sm:text-sm">Sin bordes: arrastra para moverte y pellizca para acercarte.</p>
       <div className="mt-3 flex flex-wrap justify-center gap-2">
-        <button type="button" onClick={onPhoto} className="flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-ink bg-orange px-3 text-[15px] font-bold shadow-hard-sm">
+        <button type="button" onClick={onPhoto} className="flex min-h-10 items-center gap-1.5 rounded-xl border-2 border-ink bg-orange px-3 text-xs font-black shadow-hard-sm">
           <ImagePlus size={15} /> Fotos
         </button>
-        <button type="button" onClick={onNote} className="flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-ink bg-white px-3 text-[15px] font-bold">
+        <button type="button" onClick={onNote} className="flex min-h-10 items-center gap-1.5 rounded-xl border-2 border-ink bg-white px-3 text-xs font-black">
           <StickyNote size={15} /> Nota
         </button>
-        <button type="button" onClick={onElements} className="flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-ink bg-white px-3 text-[15px] font-bold">
+        <button type="button" onClick={onElements} className="flex min-h-10 items-center gap-1.5 rounded-xl border-2 border-ink bg-white px-3 text-xs font-black">
           <Shapes size={15} /> Decorar
         </button>
       </div>
@@ -486,7 +486,7 @@ export default function InfiniteCanvasEditor({ scrapbook, initialComposition, mo
       <button type="button" aria-label="Alejar" title="Alejar (−)" onClick={() => stageApi.current?.zoomBy(1 / 1.25)} className={zoomButton}>
         <Minus size={16} />
       </button>
-      <button type="button" aria-label="Zoom al 100%" title="Zoom al 100%" onClick={() => stageApi.current?.resetZoom()} className="h-9 min-w-12 rounded-lg px-1 text-center text-[14px] font-black tabular-nums text-cream hover:bg-cream/10">
+      <button type="button" aria-label="Zoom al 100%" title="Zoom al 100%" onClick={() => stageApi.current?.resetZoom()} className="h-9 min-w-12 rounded-lg px-1 text-center text-[11px] font-black tabular-nums text-cream hover:bg-cream/10">
         {Math.round(zoom * 100)}%
       </button>
       <button type="button" aria-label="Acercar" title="Acercar (+)" onClick={() => stageApi.current?.zoomBy(1.25)} className={zoomButton}>
@@ -529,7 +529,7 @@ export default function InfiniteCanvasEditor({ scrapbook, initialComposition, mo
           key={action.key}
           type="button"
           onClick={action.onClick}
-          className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border-2 border-ink px-3 text-[14px] font-bold shadow-[2px_2px_0_#0B2130] ${action.key === "eliminar" ? "bg-[#f2c5a0] text-ink" : action.key === "ajustes" ? "bg-orange text-ink" : "bg-cream text-ink"}`}
+          className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border-2 border-ink px-3 text-[13px] font-black shadow-[2px_2px_0_#0B2130] ${action.key === "eliminar" ? "bg-[#f2c5a0] text-ink" : action.key === "ajustes" ? "bg-orange text-ink" : "bg-cream text-ink"}`}
         >
           <action.icon size={16} /> {action.label}
         </button>
@@ -554,7 +554,7 @@ export default function InfiniteCanvasEditor({ scrapbook, initialComposition, mo
         </div>
         <div className="flex items-center justify-end gap-2">
           {notice.detail ? null : (
-            <span role="status" aria-live="polite" className={`hidden text-[14px] font-bold md:inline ${pending ? "text-orange" : "text-cream/65"}`}>
+            <span role="status" aria-live="polite" className={`hidden text-[11px] font-black md:inline ${pending ? "text-orange" : "text-cream/65"}`}>
               {notice.short}
             </span>
           )}
@@ -598,7 +598,7 @@ export default function InfiniteCanvasEditor({ scrapbook, initialComposition, mo
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h2 className="!text-3xl text-cream">{PANEL_LABELS[leftPanel]}</h2>
-                    <p className="mb-4 mt-1 text-[15px] font-semibold text-cream/75">{PANEL_HINTS[leftPanel]}</p>
+                    <p className="mb-4 mt-1 text-[12px] font-semibold text-cream/55">{PANEL_HINTS[leftPanel]}</p>
                   </div>
                   <button type="button" onClick={() => setDesktopPanelOpen(false)} aria-label="Plegar panel" title="Plegar panel" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-cream/70 hover:bg-cream/10 hover:text-cream">
                     <PanelLeftClose size={18} />
@@ -631,7 +631,7 @@ export default function InfiniteCanvasEditor({ scrapbook, initialComposition, mo
           <div className={`pointer-events-none absolute [&>*]:pointer-events-auto ${isDesktop ? "bottom-4 right-4" : "left-2 top-2"}`}>{zoomControls}</div>
           {!isDesktop && !sheetOpen && keyboardInset === 0 ? <div className="absolute inset-x-0 bottom-2">{quickActions}</div> : null}
           {cropMode ? (
-            <div data-stage-ui className="absolute left-1/2 top-14 -translate-x-1/2 rounded-full border-2 border-ink bg-orange px-3 py-1.5 text-center text-[14px] font-bold text-ink lg:top-3">
+            <div data-stage-ui className="absolute left-1/2 top-14 -translate-x-1/2 rounded-full border-2 border-ink bg-orange px-3 py-1.5 text-[12px] font-black text-ink lg:top-3">
               Arrastra para mover la foto dentro del marco
             </div>
           ) : null}
@@ -640,7 +640,7 @@ export default function InfiniteCanvasEditor({ scrapbook, initialComposition, mo
         {isDesktop && selected ? (
           <aside aria-label="Ajustes del elemento" className="w-[290px] shrink-0 overflow-y-auto border-l-2 border-cream/15 bg-ink px-4 pb-8 pt-4 xl:w-[310px]">
             <h2 className="!text-3xl text-cream">{PANEL_LABELS.ajustes}</h2>
-            <p className="mb-4 mt-1 text-[15px] font-semibold text-cream/75">{PANEL_HINTS.ajustes}</p>
+            <p className="mb-4 mt-1 text-[12px] font-semibold text-cream/55">{PANEL_HINTS.ajustes}</p>
             <PanelContent panel="ajustes" api={api} />
           </aside>
         ) : null}
@@ -665,7 +665,7 @@ export default function InfiniteCanvasEditor({ scrapbook, initialComposition, mo
             >
               <div className="flex shrink-0 items-center justify-between gap-2 px-4 pb-2 pt-3">
                 <h2 className="!text-2xl text-cream">{PANEL_LABELS[activePanel]}</h2>
-                <button type="button" onClick={() => setSheetOpen(false)} aria-label="Cerrar panel" className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border-2 border-cream/25 px-3 text-[15px] font-bold text-cream">
+                <button type="button" onClick={() => setSheetOpen(false)} aria-label="Cerrar panel" className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border-2 border-cream/25 px-2 text-[12px] font-black text-cream">
                   <Check size={16} /> Hecho
                 </button>
               </div>
@@ -679,11 +679,11 @@ export default function InfiniteCanvasEditor({ scrapbook, initialComposition, mo
 
       {/* Barra de herramientas inferior (móvil, al alcance del pulgar) */}
       {!isDesktop && keyboardInset === 0 ? (
-        <nav aria-label="Herramientas" className="relative z-[4] grid shrink-0 grid-cols-6 gap-0.5 border-t-2 border-cream/15 bg-ink px-1 pb-[max(.4rem,env(safe-area-inset-bottom))] pt-1.5">
+        <nav aria-label="Herramientas" className="relative z-[4] grid shrink-0 grid-cols-6 gap-1 border-t-2 border-cream/15 bg-ink px-1.5 pb-[max(.4rem,env(safe-area-inset-bottom))] pt-1.5">
           {TOOLS.map((tool) => {
             const active = isToolActive(tool.id);
             return (
-              <button key={tool.id} type="button" onClick={() => onToolPress(tool.id)} aria-pressed={active} className={`flex h-[56px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 text-[14px] font-bold leading-none transition-colors ${active ? "border-cream bg-orange text-ink" : "border-transparent text-cream/80"}`}>
+              <button key={tool.id} type="button" onClick={() => onToolPress(tool.id)} aria-pressed={active} className={`flex h-[54px] flex-col items-center justify-center gap-1 rounded-xl border-2 text-[10px] font-black uppercase tracking-[.04em] transition-colors ${active ? "border-cream bg-orange text-ink" : "border-transparent text-cream/80"}`}>
                 <tool.icon size={20} />
                 {tool.label}
               </button>

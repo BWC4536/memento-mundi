@@ -1,4 +1,4 @@
-import { PACKS, type PackId } from "./packs";
+import { PACKS, type PackId } from "./catalog";
 
 /** Una línea por pack, en el orden en que se añadió por primera vez. */
 export type KitLine = { id: PackId; quantity: number };
