@@ -3,6 +3,35 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { DEFAULT_TILE_URL, MAX_ZOOM, MIN_ZOOM, OSM_ATTRIBUTION, pinHtml, type AtlasPlace } from "./atlas-map-utils";
 
+/** Más cerca de esto no se encuadra solo: con un único sitio se perdería el contexto. */
+const FRAME_MAX_ZOOM = 6;
+
+const reducedMotion = () => document.documentElement.classList.contains("reduce-motion") || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Enseña los sitios. Si caben todos con las chinchetas a la vista, los encuadra; si no, centra el grupo más numeroso
+ * sin cambiar el zoom, para que al acercar aparezcan chinchetas y no el mar.
+ */
+function framePlaces(map: L.Map, places: AtlasPlace[], revealZoom: number) {
+  const all = L.latLngBounds(places.map((place) => [place.lat, place.lng]));
+  const padding = L.point(48, 96);
+  const fit = map.getBoundsZoom(all, false, padding);
+  if (fit >= revealZoom) {
+    map.setView(all.getCenter(), Math.min(fit, FRAME_MAX_ZOOM), { animate: false });
+    return;
+  }
+  const half = map.getSize().subtract(padding).divideBy(2);
+  const groups = places.map((origin) => {
+    const middle = map.project([origin.lat, origin.lng], revealZoom);
+    return places.filter((place) => {
+      const offset = map.project([place.lat, place.lng], revealZoom).subtract(middle);
+      return Math.abs(offset.x) <= half.x && Math.abs(offset.y) <= half.y;
+    });
+  });
+  const best = groups.reduce((winner, group) => (group.length > winner.length ? group : winner));
+  map.setView(L.latLngBounds(best.map((place) => [place.lat, place.lng])).getCenter(), map.getZoom(), { animate: false });
+}
+
 export type { AtlasPlace } from "./atlas-map-utils";
 
 /**
@@ -40,6 +69,9 @@ const AtlasMap = forwardRef<AtlasMapHandle, Props>(function AtlasMap(
   const layerRef = useRef<L.LayerGroup | null>(null);
   // Zoom al que se dirige el mapa mientras anima: así varios toques seguidos en + suman en lugar de repetirse.
   const targetZoomRef = useRef<number | null>(null);
+  // En cuanto la persona mueve el mapa, ya no se vuelve a encuadrar solo.
+  const movedRef = useRef(false);
+  const framedRef = useRef("");
   const callbacks = useRef({ onSelect, onZoomChange, onTilesError, places, revealZoom });
   callbacks.current = { onSelect, onZoomChange, onTilesError, places, revealZoom };
 
@@ -47,13 +79,18 @@ const AtlasMap = forwardRef<AtlasMapHandle, Props>(function AtlasMap(
     zoomBy: (delta) => {
       const map = mapRef.current;
       if (!map) return;
+      movedRef.current = true;
       const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, (targetZoomRef.current ?? map.getZoom()) + delta));
       targetZoomRef.current = next;
       map.setZoom(next);
     },
     flyToPlace: (id, zoom = 7) => {
       const place = callbacks.current.places.find((item) => item.id === id);
-      if (place) mapRef.current?.flyTo([place.lat, place.lng], zoom, { duration: 0.8 });
+      const map = mapRef.current;
+      if (!place || !map) return;
+      movedRef.current = true;
+      if (reducedMotion()) map.setView([place.lat, place.lng], zoom, { animate: false });
+      else map.flyTo([place.lat, place.lng], zoom, { duration: 0.8 });
     },
   }));
 
@@ -114,12 +151,30 @@ const AtlasMap = forwardRef<AtlasMapHandle, Props>(function AtlasMap(
 
     syncMarkers();
 
+    const moved = () => {
+      movedRef.current = true;
+    };
+    map.on("dragstart dblclick", moved);
+    const onKey = (event: KeyboardEvent) => {
+      if (/^(Arrow|[+=-]$)/.test(event.key)) moved();
+    };
+    const onTouch = (event: TouchEvent) => {
+      if (event.touches.length > 1) moved();
+    };
+    container.addEventListener("keydown", onKey);
+    container.addEventListener("wheel", moved, { passive: true });
+    container.addEventListener("touchstart", onTouch, { passive: true });
+
     // Si el contenedor cambia de tamaño (giro del móvil, cambio de layout) el mapa se reajusta.
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => map.invalidateSize()) : null;
     observer?.observe(container);
 
     return () => {
       observer?.disconnect();
+      container.removeEventListener("keydown", onKey);
+      container.removeEventListener("wheel", moved);
+      container.removeEventListener("touchstart", onTouch);
+      framedRef.current = "";
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
@@ -146,6 +201,15 @@ const AtlasMap = forwardRef<AtlasMapHandle, Props>(function AtlasMap(
       markersRef.current.set(place.id, marker);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [places]);
+
+  // Al cargar (o cambiar) los sitios se encuadran, salvo que ya se haya movido el mapa.
+  useEffect(() => {
+    const map = mapRef.current;
+    const key = places.map((place) => `${place.id}:${place.lat},${place.lng}`).join("|");
+    if (!map || !places.length || movedRef.current || key === framedRef.current) return;
+    framedRef.current = key;
+    framePlaces(map, places, callbacks.current.revealZoom);
   }, [places]);
 
   useEffect(() => {
