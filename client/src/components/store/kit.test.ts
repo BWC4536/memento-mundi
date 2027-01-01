@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { OBJECT_IDS, PACK_IDS, PACKS, packsWith } from "./catalog";
-import { addToKit, kitCount, kitTotal, packCountLabel, removeFromKit, type Kit } from "./kit";
+import { addToKit, kitCount, kitTotal, packCountLabel, parseKit, removeFromKit, type Kit } from "./kit";
 import { degreesOf, frameOf } from "./spin";
 import { WALL_OPENING } from "./WallPiece";
 
@@ -27,6 +27,13 @@ describe("kit de la tienda", () => {
     expect(once).toEqual([{ id: "duo", quantity: 1 }, { id: "home", quantity: 1 }]);
     expect(removeFromKit(once, "duo")).toEqual([{ id: "home", quantity: 1 }]);
     expect(removeFromKit(once, "wall")).toEqual(once);
+  });
+
+  it("recupera el kit guardado y descarta lo que no vale", () => {
+    const kit = kitOf("duo", "duo", "home");
+    expect(parseKit(JSON.stringify(kit))).toEqual(kit);
+    expect(parseKit('[{"id":"duo","quantity":1},{"id":"duo","quantity":4},{"id":"viejo","quantity":1},{"id":"home","quantity":-2},null]')).toEqual([{ id: "duo", quantity: 1 }]);
+    expect([parseKit(null), parseKit("{"), parseKit('"x"')]).toEqual([[], [], []]);
   });
 
   it("concuerda en número", () => {

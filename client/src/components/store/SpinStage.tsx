@@ -212,7 +212,7 @@ export default function SpinStage({ selected, onSelect, onShowPack }: Props) {
       </div>
 
       <div className="store-stage-info" aria-live="polite">
-        <h3 className="![font-size:clamp(1.65rem,2.5vw,2.1rem)] !leading-[1.06]">{object.name}</h3>
+        <h3 className="![font-size:clamp(1.35rem,6vw,1.65rem)] sm:![font-size:clamp(1.65rem,2.5vw,2.1rem)] !leading-[1.06]">{object.name}</h3>
         <p className="store-stage-line">{object.line}</p>
         <ul className="store-stage-packs" aria-label="Packs que lo traen">
           {inPacks.length === 6 ? (

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type Ref } from "react";
 import { AnimatePresence, motion, useAnimate } from "framer-motion";
-import { Minus, Plus, ShoppingBag, X } from "lucide-react";
+import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { euros, PACKS, packSrc, type PackId } from "./catalog";
 import { kitCount, kitTotal, packCountLabel, type Kit } from "./kit";
 import RollingNumber from "./RollingNumber";
@@ -102,7 +102,7 @@ export default function KitPanel({ kit, onAdd, onRemove, onClose, onContinue, is
                     <p className="store-kit-name">{pack.name}</p>
                     <p className="store-kit-price"><RollingNumber value={pack.price * quantity} unit=" €" /></p>
                     <div className="store-kit-quantity">
-                      <button type="button" onClick={() => remove(id, quantity === 1)} aria-label={quantity === 1 ? `Quitar ${pack.name} del kit` : `Quitar un ${pack.name}`} className="store-round"><Minus size={18} aria-hidden /></button>
+                      <button type="button" onClick={() => remove(id, quantity === 1)} aria-label={quantity === 1 ? `Quitar ${pack.name} del kit` : `Quitar un ${pack.name}`} className="store-round">{quantity === 1 ? <Trash2 size={18} aria-hidden /> : <Minus size={18} aria-hidden />}</button>
                       <span className="store-kit-count"><span className="sr-only">Cantidad: </span><RollingNumber value={quantity} /></span>
                       <button type="button" onClick={() => onAdd(id)} aria-label={`Añadir otro ${pack.name}`} className="store-round"><Plus size={18} aria-hidden /></button>
                     </div>
@@ -114,10 +114,10 @@ export default function KitPanel({ kit, onAdd, onRemove, onClose, onContinue, is
           <div className="border-t-2 border-ink pt-3">
             <p className="flex items-baseline justify-between gap-3 text-[1.2rem] font-bold">
               <span>Total orientativo</span>
-              <span className="font-brand text-[2.1rem] leading-none" data-kit-total={kitTotal(kit)}><RollingNumber value={kitTotal(kit)} unit=" €" /></span>
+              <span className="font-brand text-[2.1rem] leading-none [word-spacing:-.12em]" data-kit-total={kitTotal(kit)}><RollingNumber value={kitTotal(kit)} unit=" €" /></span>
             </p>
             <p className="mt-1 text-[1.0625rem] font-medium leading-snug">Envío incluido. Todavía no se puede pagar desde la web.</p>
-            <button type="button" onClick={onContinue} className="store-button mt-4 w-full">{isAuthenticated ? "Ir a mis scrapbooks" : "Entrar para comprar"}</button>
+            <button type="button" onClick={onContinue} className="store-button mt-4 w-full">{isAuthenticated ? "Ir a mis scrapbooks" : "Entrar en Memento Mundi"}</button>
           </div>
         </>
       ) : (

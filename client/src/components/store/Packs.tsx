@@ -1,15 +1,15 @@
 import { useRef, type CSSProperties, type MouseEvent } from "react";
-import { euros, objectSrc, PACKS, packAnchor, packSrc, type PackId } from "./catalog";
+import { objectSrc, PACKS, packAnchor, packSrc, type PackId } from "./catalog";
 import AddButton from "./AddButton";
 import Says from "./Says";
 
 /** Añade un pack; `origin` es de dónde salen volando los objetos. */
 export type AddPack = (id: PackId, origin: HTMLElement | null, event: MouseEvent<HTMLButtonElement>) => void;
 
-type Shape = "row" | "tall" | "wide";
+type Shape = "short" | "tall" | "wide";
 const SHELF: { id: PackId; shape: Shape; area: string }[] = [
-  { id: "sticker", shape: "row", area: "a" },
-  { id: "duo", shape: "row", area: "b" },
+  { id: "sticker", shape: "short", area: "a" },
+  { id: "duo", shape: "short", area: "b" },
   { id: "wall", shape: "tall", area: "c" },
   { id: "home", shape: "tall", area: "d" },
   { id: "festive", shape: "tall", area: "e" },
@@ -37,7 +37,7 @@ function PackCard({ id, shape, area, onAdd }: { id: PackId; shape: Shape; area: 
           {pack.items.map((item, index) => <img key={item} src={objectSrc(item)} alt="" width={1000} height={1000} loading="lazy" decoding="async" draggable={false} style={{ "--i": index } as CSSProperties} />)}
         </div>}
         <div className="store-pack-buy">
-          <p className="store-price">{euros(pack.price)}<span>envío incluido</span></p>
+          <p className="store-price">{pack.price}<small> €</small><span>envío incluido</span></p>
           <AddButton name={pack.name} onAdd={(event) => onAdd(id, photo.current, event)} />
         </div>
       </div>

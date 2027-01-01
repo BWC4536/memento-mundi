@@ -28,7 +28,7 @@ function Panel({ step: { id, title, text, alt }, index }: { step: (typeof STEPS)
         </motion.div>
       </div>
       <div className="store-panel-text">
-        <h3 className="![font-size:clamp(1.7rem,4.4vw+.9rem,3.6rem)] !leading-[1]">{title}</h3>
+        <h3 className="store-panel-title">{title}</h3>
         <p>{text}</p>
       </div>
     </li>

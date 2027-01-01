@@ -5,7 +5,7 @@ import StickerScrollHero from "@/components/StickerScrollHero";
 import { euros, PACKS, packAnchor, type ObjectId, type PackId } from "@/components/store/catalog";
 import HeroObjects from "@/components/store/HeroObjects";
 import HowItWorks from "@/components/store/HowItWorks";
-import { addToKit, kitCount, kitTotal, packCountLabel, removeFromKit, type Kit } from "@/components/store/kit";
+import { addToKit, kitCount, kitTotal, loadKit, packCountLabel, removeFromKit, saveKit, type Kit } from "@/components/store/kit";
 import KitFlight, { type Flight } from "@/components/store/KitFlight";
 import KitPanel, { KitButton } from "@/components/store/KitPanel";
 import Packs from "@/components/store/Packs";
@@ -24,7 +24,7 @@ export default function StorePage() {
   // Con «reducir movimiento» del sistema la intro no sale (ni avisa): los objetos ya están en su sitio.
   const [landed, setLanded] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [object, setObject] = useState<ObjectId>("pegatina");
-  const [kit, setKit] = useState<Kit>([]);
+  const [kit, setKit] = useState<Kit>(loadKit);
   const [open, setOpen] = useState(false);
   const [flights, setFlights] = useState<readonly Flight[]>([]);
   const [notice, setNotice] = useState("");
@@ -47,6 +47,7 @@ export default function StorePage() {
     observer.observe(layer, { attributeFilter: ["class"] });
     return () => { observer.disconnect(); window.clearTimeout(timer); };
   }, []);
+  useEffect(() => saveKit(kit), [kit]);
   const onIntroEnd = useCallback(() => setLanded(true), []);
   const land = useCallback((key: number) => setFlights((current) => current.filter((flight) => flight.key !== key)), []);
 

@@ -2,7 +2,7 @@ import { useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import PaisajePhoto from "@/components/home/PaisajePhoto";
 import { PAISAJES, paisajeSrc } from "@/lib/paisajes";
-import { euros, PACKS } from "./catalog";
+import { PACKS } from "./catalog";
 import AddButton from "./AddButton";
 import type { AddPack } from "./Packs";
 import Says from "./Says";
@@ -52,13 +52,13 @@ export default function WallPiece({ onAdd }: { onAdd: AddPack }) {
       </div>
 
       <div className="mx-auto grid max-w-7xl gap-10 px-4 pt-12 sm:px-8 sm:pt-16 lg:grid-cols-[1.35fr_1fr] lg:gap-16 lg:px-12">
-        <h2 id="pared-title" className="![font-size:clamp(2.7rem,6.2vw,5.6rem)] !leading-[1]">Una ciudad también puede vivir en tu pared.</h2>
+        <h2 id="pared-title" className="![font-size:clamp(2.7rem,6.2vw,5.6rem)] !leading-[1] text-balance">Una ciudad también puede vivir en tu pared.</h2>
         <div>
           <p className="text-[1.2rem] font-semibold leading-snug">El cuadro convierte la pieza de la ciudad que visitaste en un objeto tangible con historia.</p>
           <Says character="arturo" className="mt-7">El cuadro con la pieza de la ciudad que fue es mi rincón favorito de casa.</Says>
-          <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
+          <div className="mt-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+            <p className="store-price">{PACKS.wall.price}<small> €</small><span>{PACKS.wall.name}</span></p>
             <AddButton name={PACKS.wall.name} onAdd={(event) => onAdd("wall", opening.current, event)} />
-            <p className="text-[1.2rem] font-bold lining-nums">{PACKS.wall.name}, {euros(PACKS.wall.price)}</p>
           </div>
         </div>
       </div>
