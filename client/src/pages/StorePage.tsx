@@ -126,6 +126,7 @@ export default function StorePage() {
             onRemove={(id) => setKit((current) => removeFromKit(current, id))}
             onClose={close}
             onContinue={() => (isAuthenticated ? setLocation("/") : openLogin())}
+            onSeePacks={() => { setOpen(false); showPack(null); }}
             isAuthenticated={isAuthenticated}
           />
         )}

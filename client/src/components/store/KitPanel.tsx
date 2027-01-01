@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type Ref } from "react";
 import { AnimatePresence, motion, useAnimate } from "framer-motion";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import Mascot from "@/components/ui/Mascot";
 import { euros, PACKS, packSrc, type PackId } from "./catalog";
 import { kitCount, kitTotal, packCountLabel, type Kit } from "./kit";
 import RollingNumber from "./RollingNumber";
@@ -35,11 +36,12 @@ type Props = {
   onRemove: (id: PackId) => void;
   onClose: () => void;
   onContinue: () => void;
+  onSeePacks: () => void;
   isAuthenticated: boolean;
 };
 
 /** El kit, por encima del dock y sin bloquear la página. Recibe el foco al abrirse; Escape lo cierra. */
-export default function KitPanel({ kit, onAdd, onRemove, onClose, onContinue, isAuthenticated }: Props) {
+export default function KitPanel({ kit, onAdd, onRemove, onClose, onContinue, onSeePacks, isAuthenticated }: Props) {
   const calm = useCalm();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -121,7 +123,11 @@ export default function KitPanel({ kit, onAdd, onRemove, onClose, onContinue, is
           </div>
         </>
       ) : (
-        <p className="mt-2 pb-2 text-[1.2rem] font-medium leading-snug">Está vacío. Añade un pack y aparecerá aquí.</p>
+        <div className="flex flex-1 flex-col justify-between gap-4 pt-2">
+          <p className="text-[1.2rem] font-medium leading-snug">Está vacío. Añade un pack y aparecerá aquí.</p>
+          <Mascot name="09-carrito" size="sm" className="self-center" />
+          <button type="button" onClick={onSeePacks} className="store-button w-full">Ver los packs</button>
+        </div>
       )}
       <p className="sr-only" role="status">{kit.length ? `${packCountLabel(kitCount(kit))} en el kit, ${euros(kitTotal(kit))}` : "El kit está vacío"}</p>
     </motion.div>
